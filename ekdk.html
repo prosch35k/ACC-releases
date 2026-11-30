@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EKDK release map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VATSIM Scandinavia profile: primary #43c6e7, secondary #1a475f, tertiary #011328, grey #484b4c, snow #dfebeb, success #41826e; flat, no rounded corners
+   VOICE: operational, calm, exact – a chart used mid-session
+   IDEA: an aeronautical chart sheet (LFV eCharts-like) with each LoA release drawn as a flow arrow across the AoR boundary
+   PICTURE: the map itself – coastline, FIR lines, EKDK AoR, release lines
+   COLOUR and TYPE: chart water blue, paper land, navy boundaries, teal upper airspace, magenta delegated areas, red release arrows; Roboto throughout
+   LAYOUT: thin title bar, chart fills the screen, release list + detail in a side column (below the chart on narrow screens) */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#011328);--panel:light-dark(#ffffff,#061c33);--ink:light-dark(#011328,#dfebeb);--mute:light-dark(#484b4c,#9fb4b8);
+--line:light-dark(#dfebeb,#163248);--water:light-dark(#dfebeb,#011328);--land:light-dark(#ffffff,#0b2740);--coast:light-dark(#b9c9cc,#1a475f);
+--fir:light-dark(#484b4c,#9fb4b8);--aor:light-dark(#1a475f,#dfebeb);--aorfill:transparent;
+--mag:#b63f3f;--hi:#43c6e7;--hifill:transparent;--red:light-dark(#41826e,#5fb79c);--box:light-dark(#ffffff,#061c33);--chip:light-dark(#dfebeb,#10293f);--brand:#1a475f;--m-own:#343a3e;--m-oth:#43494c;--m-coast:#2c2d2d;--m-line:#868687;--m-txt:#9f9fa0;--m-arrow:#43c6e7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Roboto",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{background:var(--brand);color:#fff;border-bottom:0;padding:10px max(2vw,14px);display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap}
+header h1{font:500 18px/1.2 "Roboto",sans-serif;margin:0;letter-spacing:.01em}
+header p{margin:0;font-size:14px;color:#b9c7d6}
+main{flex:1;display:grid;grid-template-columns:360px minmax(0,1fr);min-height:0}
+aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;display:flex;flex-direction:column}
+#map{position:relative;overflow:hidden;background:var(--m-oth);touch-action:none;cursor:grab;outline:none}
+#map.drag{cursor:grabbing}
+#map:focus-visible{box-shadow:inset 0 0 0 3px var(--hi)}
+#map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media(max-width:860px){body{height:auto}main{grid-template-columns:minmax(0,1fr)}#map{height:68vh;min-height:420px;order:-1}aside{border-right:0;border-top:1px solid var(--line);overflow:visible}}
+.land{fill:none;stroke:var(--m-coast);stroke-width:1.1}.own{fill:var(--m-own);stroke:var(--m-own);stroke-width:.6}
+.firl{fill:none;stroke:var(--m-line);stroke-width:1}
+.aor{fill:none;stroke:var(--m-line);stroke-width:1}
+.hif{fill:none;stroke:none}.hil{fill:none;stroke:var(--m-line);stroke-width:6.4;stroke-linejoin:round}
+.dele{fill:url(#hatch);stroke:var(--mag);stroke-width:1.3;stroke-dasharray:5 3}
+.rl{fill:none;stroke:var(--m-line);stroke-width:1;stroke-dasharray:2 4}
+.dme{fill:none;stroke:var(--m-line);stroke-width:1;stroke-dasharray:2 4}
+path,circle.dme,line.rl{vector-effect:non-scaling-stroke}
+.lbl{position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;font:600 13px/1.1 "Roboto",sans-serif}
+.fn{color:var(--m-txt);letter-spacing:.08em;font-size:11px;font-weight:500;text-align:center}
+.fn small{display:none}
+.an{color:var(--mag);font-size:12px;text-align:center}
+.pt{transform:none;font:400 11px/1 "Roboto",sans-serif;color:var(--m-txt)}
+.wp{font-weight:500;font-size:12px;color:var(--ink);transform:translate(6px,-130%)}
+.rln{color:var(--red);font-size:12px}
+.big{font-size:30px;color:var(--aor);opacity:.35;letter-spacing:.12em}
+.co{position:absolute;transform:translate(-50%,-50%);background:color-mix(in srgb,var(--m-own) 88%,transparent);border:0;border-radius:0;padding:3px 6px;font:400 11.5px/1.15 "Roboto",sans-serif;color:var(--ink);text-align:left;cursor:pointer;white-space:nowrap;color:var(--m-txt)}
+.co b{display:block;color:var(--m-txt);font-size:13.5px;font-weight:500;letter-spacing:.02em}
+.co.none b{color:var(--mute)}
+.co:hover{color:#c4c4c5}
+.co.sel{box-shadow:0 0 0 1.5px var(--m-arrow);z-index:3}
+.co:focus-visible{outline:3px solid var(--aor);outline-offset:2px}
+.ctl{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:6px;z-index:5}
+.ctl button{width:40px;height:40px;border-radius:0;border:0;background:var(--panel);color:var(--mute);font:400 20px/1 "Roboto",sans-serif;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ctl button:focus-visible,.row:focus-visible{outline:3px solid var(--aor);outline-offset:2px}
+.legend{position:absolute;right:12px;bottom:12px;z-index:5;background:var(--panel);border:0;border-radius:0;font-size:13px;color:var(--mute);max-width:calc(100% - 80px);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.legend summary{cursor:pointer;padding:8px 14px;font-weight:400;min-height:40px;display:flex;align-items:center}
+.legend .lg{padding:0 12px 10px;display:grid;grid-template-columns:auto auto;gap:2px 16px}
+.legend code{font:700 14px "Roboto",sans-serif;color:var(--red)}
+.sw{display:inline-block;width:26px;height:0;border-top:2px dashed var(--red);vertical-align:middle;margin-right:6px}
+.sw.f{border-top:1.5px solid var(--m-line)}.sw.bx{border:0;height:12px;width:20px}.sw.h{border-top:3px solid var(--hi)}.sw.r{border-top:5px solid var(--m-arrow);position:relative}.sw.r::after{content:'';position:absolute;right:-2px;top:-6px;border-left:8px solid var(--m-arrow);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}.sw.a{border-top:3px solid var(--aor)}.sw.m{border:1.5px dashed var(--mag);height:12px;width:20px}
+.lg .full{grid-column:1/-1;margin-top:4px;color:var(--mute);font-size:13px}
+#detail{padding:16px 18px;border-bottom:1px solid var(--line)}
+#detail .unit{font-size:13px;color:var(--mute);margin:0}
+#detail h2{font:500 20px/1.2 "Roboto",sans-serif;margin:2px 0 4px}
+#detail .code{font:500 24px/1.2 "Roboto",sans-serif;color:var(--red);margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{font-size:14px;padding:3px 10px;border-radius:0;background:var(--chip);color:var(--mute);white-space:nowrap}
+.chip.on{background:var(--red);color:#fff}
+.chip code{font:700 14px "Roboto",sans-serif;margin-right:5px}
+dl{margin:0;display:grid;gap:8px}
+dt{font-size:13px;color:var(--mute)}dd{margin:0}
+dd ul{margin:2px 0 0;padding-left:18px}
+.src{font-size:13px;color:var(--mute);margin-top:12px}
+.list{padding:10px 10px 18px}
+.list h3{font:500 12px "Roboto",sans-serif;color:var(--mute);margin:14px 8px 4px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.row:hover{background:var(--chip)}
+.row.sel{background:var(--chip);box-shadow:inset 3px 0 0 var(--hi)}
+.row span{font:400 15px "Roboto",sans-serif}
+.row b{font:500 15px "Roboto",sans-serif;color:var(--red);white-space:nowrap;margin-left:auto}
+.note{font-size:13px;color:var(--mute);padding:0 18px 18px;margin:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+html.emb header{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>EKDK CTR – releases from adjacent units</h1>
+  
+</header>
+<main>
+  <aside>
+    <section id="detail" aria-live="polite"></section>
+    <nav class="list" id="list" aria-label="All releases"></nav>
+    <p class="note">Releases valid from transfer of communication unless a position is stated. Sector after the arrow is the receiving EKDK sector. Releases to EKCH APP, Billund APP and Rønne TWR are not shown. No VATSIM LoA with Amsterdam (EHAA) was available. Sources: LoA EKDK–ESAA, EDWW–EKDK (AIRAC 2602), EKDK–ENOR (AIRAC 2610), EGPX–EKDK (2026/04), EKDK ACC LAI. Geography: Natural Earth; FIR outlines: VAT-Spy; sectors: VATGlasses; points: OpenNav. Not for real-world navigation.</p>
+  </aside>
+  <div id="map" tabindex="0" aria-label="Release map. Drag to pan, scroll or use plus and minus to zoom.">
+    <svg id="svg" aria-hidden="true">
+      <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="1.2" style="color:var(--mag)" opacity=".35"/></pattern></defs>
+      <g id="world"></g>
+      <g id="leaders"></g>
+    </svg>
+    <div id="ov"></div>
+    <div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view" style="font-size:15px">⤢</button></div>
+    <details class="legend" id="leg"><summary>Legend</summary>
+      <div class="lg">
+        <div><code>T</code> Released</div><div><code>F</code> Full</div>
+        <div><code>&amp;</code> Turns</div><div><code>V</code> Speed</div>
+        <div><code>+</code> Climb</div><div><code>-</code> Descent</div>
+        <div><code>&gt;215</code> Above FL215</div><div><code>+280</code> Climb up to FL280</div>
+        <div><code>20NM</code> 20 NM before AoR</div><div><code>abm</code> Abeam</div>
+        <div><span class="sw bx" style="background:var(--m-own)"></span>EKDK (own)</div><div><span class="sw bx" style="background:var(--m-oth)"></span>Other units</div><div><span class="sw r"></span>Released traffic</div><div><span class="sw f"></span>Sector / FIR line</div>
+        <div><span class="sw" style="border-top:1.5px dotted var(--m-line)"></span>Release line</div>
+      </div>
+    </details>
+  </div>
+</main>
+<script>
+if(window.self!==window.top)document.documentElement.classList.add('emb');
+{
+const GEO={"land":["wda@ocvB?~dP|rX?}FoGyByEOgAg@s@oCcQuAcCk@_EUQoC?MN\\z@o@d@qALmACaC{@gEc@uMaGcC[gCwFqBgAiASeBgAgCQmMoCsDk@iQMkAZkJoAwMk@eERkA`@cAbDmFzAaCGVZOx@cFj@mAy@Fm@q@m@iAGuCh@n@i@nAQfMIhAUZu@@uCw@{BQQwBJk@i@Tg@rAa@BY[UyFgC}Ce@sHSyA^}ZuA_DZJdAw@hAuCxAPd@aBd@Xt@~Dn@u@zA[PgBEiBlAkBAoB}BIcAv@g@xBFc@aCk@m@sBIuBpAgI`AzBrBHhDe@tAJiF]i@wAk@Qy@rB{Ch@sA@aAmD{HcAo@yASaAFaEzA}CTuHSe@Y_DU_I?_GtFcDfBYz@iCvBcGtAmGXbBs@rDKvEgA`Am@d@wC~DkAn@{@`@gBpGmBhIK|B]j@\\l@IhCoAdDeEsBWgDn@k@Ki@gCvA{@Ec@n@GvDp@~AmBcAkBLk@cDc@qAwAbDv@M[hHRxBp@lBi@f@k@Ds@[ScDUxAe@^XJm@e@c@{MWmF_BMoAhGiEhBPLOcAY~AiCfF}AIq@zAsBHs@_AoEbAuCGaAiAyCjFSL|ArBz@x@YTo@UuCe@e@sAG}Bf@rAf@EVkGLpAsGW}ArA}Ep@UlH]pAk@tDyCk@Qd@UxABx@l@aAv@v@XqCv@Q`@XDlFqBdEm@@]oBiD_A_DAqAlBsLm@TsAlETzAW^sHqBoAo@I_@f@cAhBuAVeCvBiAbEi@PNFlEh@CX}D}@wEVuTqBoFeAoAc@n@z@~A}@Ji@v@gBNZHKdAa@@Dk@_DKyAH{CdAeBcA{@|AI|@gAh@sDE]]QkBWUjBs@t@kAuBO_CwB_F[vCYgAsA}CmAuBH_B]uAX[dAoBnBdDbAI`@lAn@Rt@WpA_AW[aA_BCZYf@JcAqAJj@}FJKj@~@~@cC~A}@i@[LWg@l@MnBTM_Bq@wBf@s@dAMnCp@h@@PYqBu@a@}@zAm@j@gAgAqBTa@hA[iAyA_DqAQa@gHu@kHt@Zb@eAPaDiCoCg@uH?nF}AfDxAhAc@zDz@lD?pN|AbGqBKZNJjCh@zAS|DrAP[tAE`@J]PfAb@bB\\fAKzAN`@t@rA~@XvAjA~@|Cn@LXMbB\\\\cB?Ah@r@J~AYxAX?N_BOyAZiD[?dAk@l@p@j@fALYP`B[bCqBxDy@~@y@b@sArBYe@rBBZ\\@ReCWqAk@}@gJaIoImFkIb@eGk@aCcAuNf@iJo@kD_AuC{AmLoLeJgGmMScDg@aK_EyD_AeDVlBTfBt@bDfCz@vBw@zAeBpAkA`Bz@vAk@rHvDfBfApA~BjGt@V~CHfD}@zBgAdEaAfCbAc@BqBu@{JrDsFTbAt@Z~Ay@`G{AzBj@P`DObAZrBg@nK~BvGb@yAFkHq@aB[Y[kAJcB}@_AHLZcCLwD_@e@j@I`Ab@x@zFzBLdCn@h@uAKCaCSYwDaBi@L[jAqEhAcDH{Oc@_Bd@{DpCl@VXn@^nCvDpC`C~@BvAZz@~@FdA[l@m@gAOEs@tB_@~CvBq@`ClBRv@iAcA[^_@pAMtBVjBiAsCg@aBf@Y[`@_@AY{@aAzBi@nA@Ph@z@Tt@`A|CtAjArAmA`BMp@dApBsAOILr@~@LlCzBpA_@l@`@`@|@Gt@eAj@Q`EBvBr@zCBs@^qHj@x@~AuA`@pAXVTU^XNl@OzJdApEeA|FKLZi@JiDHeBz@w@z@gFD~DlBzAVHl@fEf@|AMKLZVjB^gAHgCWsBb@GT\\r@zBZi@bALt@wAl@Rp@mChBG^r@dBrARnCIn@d@vBb@s@l@lBL_CRmA|@tAv@dDd@i@\\yFw@eDpAmBPi@f@o@`DTLpAKNXqAf@Kf@d@ZbAu@rCKW[p@o@cASHWfBEpA`Bn@?bCdAf@bAuCc@iCkAEfAoHl@eCn@k@r@mCWFi@qBRk@`@g@rAw@f@~A?jA^DTeCI]Vw@?VtE`@r@vAv@zF|@uAXgO{@yB|@f@VYlAJX`Bp@[x@Zd@kAa@wAqC_BK{Am@uABcDdA{HpAqD`BqAJ{AI{HaCgDKtANsBRkCq@_AL~AbAh@Mu@tCFvCl@n@hFxAnAz@rCd@dAC~ArAYr@cAl@uCJW|@}@D}Ao@oDm@sFSy@x@qATB`AeBFoAg@o@f@sA?mA~@e@De@}AH_@s@YJg@cAi@LYcAJg@Qc@u@cAc@?s@aA_A_AYsFH}M{@iA[G~Cm@^f@_B_BcArAJOQ{CwBkE_AiBy@uIcJi@KLJi@f@uARgM?kATm@OqA^bB^~Ia@p@ZzAE^`@JOf@Ng@ZLJpAIt@d@fAc@hBBf@t@K^t@MH|@x@Ta@`ATNuAb@{AI~AY_@i@{Ag@Mk@cDu@f@YaAMe@RgDm@L[UIiAEr@b@Nn@i@w@{@j@gB[}@bAiA?sCoB_Do@q@FXd@e@l@oBf@d@d@_AtAKz@oBDv@ZaACaF|@aAlAu@\\t@XaDMf@h@eA?}AlBsALv@cAwF[yEeAER`@T{E~AdAtBt@RgBhAqAXSz@qBXCPb@h@lCdATXQV{AViA~@qGjBkH\\w@Ie@a@{@RFn@|Af@WFaBD}@W^]YMXMIMqFdCgFn@wBvBUy@k@W?[~AM|@wA}@cC_B?Lq@[qBpAdAKLPEb@Ui@[Za@lG]\\SWe@JMRRhAAj@b@{ALMd@nDj@[RZFhB[~AqAn@KfFNlAQfBp@rBPbEIb@]{EcAMy@hAsACq@iCJZ~Aw@g@qA?ZZcAJNYYo@Bu@Za@l@J~@oAfAUz@TQf@bAr@dANg@cAV[jC~@f@IeAgBKs@zBgBq@i@iA?qAnBs@^mGrA}IbFyA`@sIL{EuAqOkCgMeAkPiCsVuBcKgBaIW}Ek@|Bh@k@PoDQL[_B?Hm@xCRwCs@yBuAtAfAwDu@YQV[tAZ{HaGJ^UBw@WAc@v@VmBwAiCq@_Lc@cI}@_EyByQcDeIc@?qdK|R?XNTnA_Bb@WdAy@@gApBr@ZETm@DA~@iBZn@j@xFhBmCCuExApAX_@X_Ik@?lmBhBa@k@p@d@jBkA^v@PtF]oArAd@XbDB?b@bFAz@KxAu@tBZoBXh@v@eDXhBfAjFo@h@^_B@cAt@~E^bj@wAm@`@B`@vC?sEd@aBm@kAb@?`@_@Vi@I}@eB{Cl@kFC_FbAJi@}ALPb@K^wAZXXu@?R^sElA~DZQZpEbAjHg@xHiAv@PiQhCQ~AoA[WHOx@|G[gCdAB`@YD_@IL]}CIRb@v@?Jh@~AZ_Er@ZNq@`@St@L^x@Ck@`@`A|@~HoCmBjA[`@r@?wC|Bh@HDf@r@@kBd@]\\PNr@Ov@RO`@h@Mh@{@t@Ly@jAs@?g@v@y@SMr@oA|@lB[kAz@Lj@dAKnAgAVv@vBGLcAqANbG{Ch@\\UZu@f@sBZf@\\Et@RJbDu@YXLLt@MmNlHLL`Ck@xDqCtFoBg@z@uDnA_CfBmCfAXLmAFo@l@j@?[ZfCEzBc@uAtABPdAG_B`AfCfALcAdA?i@f@h@h@i@Zt@JcFPwBhDx@GW^bATHVoAj@|A^Kb@fDCXl@eAXl@b@_@RzCn@^f@q@~@v@\\Nn@Mt@wAbBwA`@a@n@^Hy@fA~AMLYv@p@vBWaAh@`A`@H^Ih@w@v@~@jAGvA~@fCi@^cA]SF@`@`@PrAQfBXa@jAJ`Cz@RpAWlBh@p@`AZjCv@BfDjFpBfIb@P^t@nCvA~CpD|Bg@kAiBh@QtCT`@c@VHjBq@nBbA^[g@y@RIxD`AXn@|Au@x@AjAlAlCKw@Mv@cAvB|@tAFjA_@xBN`@u@pAJ[v@~De@|AVrBEC`@f@FlBq@rCL\\ZFz@i@NaCzCfBx@R]`AVxBKWY^YHi@h@ZX[nCb@pD|BzBn@l@hAfBj@fA|@r@rAX|DS`@gCpAUxAeDzCd@bAfDbB`CzBrAVzDGvEgAtBOlBZdK?bC~@zC@vDfAbEPrPuAfBa@zA\\zAIjBRFa@{@eAmC^gA_@De@m@JRu@~AyATu@W_AyEoBg@s@DaAvAcAhABNg@tAEV]i@IMi@XwApEiB^sAbAe@d@aB`A]h@oA~DmC~AuBXoAfAiBjBy@eK|AuBdAyE[g@{@HYzA[dBeCnDgAj@m@eAgAqBWmFn@qBWuAgBAoAzBkEvGBfBaA^cA~AgAh@kAEaA~Bq@L[v@Mx@q@bF_AZmAWm@Xw@jCy@n@c@Bc@r@[e@]bAoALiA~AEsAq@rDo@oBKzBMgBeADq@lAeAjAH`@UuBuA`B?_Aa@`A_B\\EhAv@ZfCZd@La@jADUu@rAKWQN{BkAq@dA[i@Mv@Y]_@@aDf@KHZp@J~@mBSi@aCG[_@zCRbEi@Gb@|ACAo@oEuBh@QhAH`CiB|@A_Bk@Rg@YSgBUXYg@[x@S}BeDE]f@_Ac@a@N[q@ESc@YqCeAI[c@jASLs@|@q@Ho@sC}@XW|Bb@~C?@Z|AJbEnBlBM[h@bAKP]Mk@kAkB_DkBZM[U_B_@`@]n@JnAz@fA{B@~Bz@|BnBrAjCx@}AqA?MvAR\\]a@e@_BIr@k@Ao@`@@fAnAp@@{CaErDtC~CBj@r@TKGq@h@{@Ic@cBENg@uAw@fAWd@s@YSGkA{@o@f@?GWb@]Mw@~AwAMy@pAUCa@Ua@i@GF[s@iA@gAbAg@NwAO]dBOlAm@Q]eCk@xBEN[[m@aCaB}Fg@cANmApCgAv@OMfCmEnB[fGALq@_AIv@e@D_AnAZa@f@`@h@`@?|@cAUrAdCJO_@rAw@bBUV?ObAv@L\\k@AaAfB`@Pd@b@Eh@q@l@?Ia@b@s@Mg@dAdAHo@Uu@eAyAvAi@bAt@t@QZuA`@_@a@q@fC}@iB{BUIMPZxAYJm@WI}@lAyAF}AQk@z@sATwB`@VjAqAEk@gBkDqAm@o@z@kApDoA_FX_AOMXKdBa@l@l@xAMt@Z`C?jB~@@Pq@LZxAa@~CkAbAuAX_AjBj@jAbBbAtBj@|AGX_@I_C|@sDhAm@x@?`Cy@v@@\\\\aAl@mEv@e@\\_@|AZvC`@P|DaA~@A}@dA}Bz@kAnAyEp@Cb@dA|BiCzAt@d@`@fAxEm@AdB~@R^bDn@MDf@g@lBdAkBRtCjAuCX|Ai@t@p@n@bC^r@I}Am@OMLa@nEbArA_@_@pAb@f@rB^|E@bAMu@QKa@Ng@lBsA^ANf@fB_ADm@\\GHxAZIf@k@Ny@XKWSPYz@\\zBIcDzAaAjAqCj@D|@h@[b@\\x@AcAt@~DZ[Z~@NrEOkBx@XHlBEJ^dBa@p@FZXcAOSPd@ZxAFpAe@v@`BsALeCc@kCTdDpAsAOlExBtMCN`@aDZq@KfCk@cF^Ad@x@T~FPaEKu@Dc@ZlIxCtAIf@XrBg@gAt@A`AJh@dAp@tHpC|A`B`C\\dA|@d@APYbCjBLRWV`@ZbCAr@[NJIj@fBAtB~@dBRw@LxA`AFv@h@Vx@m@\\BdArAvC]j@o@mBi@bB}Br@Bc@f@?lA\\f@pCdAk@^nATvLl@~@ORBMf@bAMCh@ZPh@G\\e@?t@vJ?tFc@b@m@tCv@d@e@pCXLz@hCZRGCcAqDoAw@V}@qA~EjAfE`@yBmB^I|ChBUm@Fq@rAf@zBg@eCe@}CCmAg@dFJnCwAn@EeAjBHLxC@\\]USHwAbAfC]@_DlBx@LlGSnDiBiAUy@yA{CIh@Mi@c@uI_CtA@rF|A|AgBk@w@mAT[i@j@[dCNKrC~BB|Bg@bEQjK_C|BGpDmApAK~@y@l@}BzHWd@_ArC?rBw@K[~CaC`CkEx@q@aBy@Y}@PkBsAq@j@k@ZoA_D`BQe@tCyAg@Ui@HXWnBCe@e@Qy@iIzB\\rB]fBg@{BcDMGu@_ACcCf@cBpAuFpBoGLzE[hAa@n@}@}A_BsDcA}YiCbPf@hBb@tG`@`AZxD|CtBsBQi@eC[rAw@tCNtB_BBi@c@a@uMwAhFAmBsBuEkBaD_@oCkAsGIfHE~HlBrAMt@_AmHYhA_A@`@r@Zp@e@n@f@|@?l@WTk@Fd@`@NrAM}AcBgGwB]Zu@kAM{@g@YqJoAgFQlAUpI`@~Br@fABuA{ASqBm@u@r@Ld@l@z@vCfDtDzFpB`@KVg@\\CKZf@Zs@h@lCp@jA{A?yAuO{@`B_@|Cd@tFIx@QbCeBz@Xs@|@H~@bB`@p@I\\g@Kn@b@b@bBf@sDi@_B@iCvAMbA`EDp@X`AIt@z@bC`@Mo@u@a@tBcDr@Lo@Z`@|C|BjAz@AlAy@Vk@a@oANeAx@r@HbDr@Sl@uBOi@Ry@\\FBrBbAPbC}Cx@Kf@aDc@[uAApAg@gA[gBqA[u@oAg@sAAu@jB[qAt@cAWe@yCaBLZg@ZG`@r@nCOzAhAx@bADPh@Q`@eEcAo@uB^g@oAuB{HZQ\\\\nAkACYgAk@SsD??i@rD`@tA_@gCiBoCQa@u@}@f@gBPgBQsHyBm@i@yCYg@[fCRbNhDjAAz@e@?_@u@k@Do@Ug@dAf@LjAXVbDd@hFwBLK[m@pAf@h@@Z[aEw@Dw@_Ai@oDg@_FQUi@dAa@{BuBoDeAaK{@?Mp@@PeAnBjA~Db@Eu@`A_CeCa@eC{BLm@uCYoB{@e@q@sDi@yBsAmCAcC^fChDKn@|AxAh@|F[jBIeDiBsCReAcDyE}Aa@}A}AmBu@uGe@qGXu@u@xK?}@u@}@KkBaBx@CtChApBbBfDb@fFfBbBAZSSi@yDkB|AJjDbB|JjArCfAr@AzAk@z@gB`@MM|@oBfBBP|AGpC\\kCX`B~Ai@h@h@~@dAPfCq@pAHt@~AjB~AjBJPXi@zB?hA`@t@|@^pADM[d@I^`A`@E`A]p@}@Oi@mDGk@y@xCRh@g@s@[E[l@w@C_@eDeAzEf@t@\\Nr@hBT`Bo@{@[GUZ_@_Hw@zE?oA_AHQb@@tAbAEc@}@g@yB}CgB]c@k@~Bd@`Ap@Lg@bAdAnCfFpDxAv@pArBq@g@[fCi@_Bs@`GJmDmBtGYP_@Qk@qBGlD{@Ia@_Ai@oFM~AeAYg@r@m@A]sAaAs@KsIxDaEf@aD_@Fa@sBm@KYDmFUgAi@c@f@Uu@cBpA\\xAA}@_Bd@Kv@|@nBx@tB?RTY|APTfDZlCdAnCd@bBChIgEkADgExAIK|GsDyBLf@g@xDc@~AkArBg@kBQuCz@iBHgC~@mEf@o@RKfAkAfAo@Ff@u@cDbA|ByAOSmBh@n@s@E]pA[`@u@lCExA_@DW_Bo@gCYZu@c@YuC_@cCJoAYpBQPUq@[n@D`HlAbAxAhBJfBUf@u@Fn@`Ad@X]]ObC?f@QjAeDt@o@{@[aC\\IxBe@TBqCwAi@Dg@zBh@`CUNc@{{B?`G|BuDy@kD@}CjAn@`CeBeA]u@Tu@vBOhAqA","g^o}dB?mm@kCs@kEINOi@GmHVgGt@{AY~A[iRxAqFjAiPlGo@p@cBrEAvDm@|AlD`IhBlB?jC","cvHweuB`@gAaChAwFj@wAz@SlAVXdC`@Ps@a@_@hCi@[Y\\@Pq@~AFv@s@","siIsitBMzAv@`A`Ci@Jc@r@]_AmAg@zAm@QrAcCuAb@Wl@YOa@R","_wJwxrBgD\\vAfAbEXv@]Cs@g@]_CO","ypHmvfBg@Jf@x@tC`Bj@t@bAJdAQd@q@s@oBoCaB_BmBgALF\\o@|@?^`@N","o~T}kiBsB`CzFWb@JQJbCAVOBy@dCHJWb@FBYw@qAmAk@_BIkDj@aBdA","oiOgijBHdAaAd@sO?p@VxFGrBf@hC?`AYhAZV`AApCV`@LqAi@cGwCsFsA{@}AZfCLu@BOVfCtARf@Od@","upR_kjBiB|DzEb@~C{@u@OuDj@zDcAdDVbA_@f@s@DmAiChAi@E\\a@QIlB{@Wa@zCH|AQHQw@i@dBJb@YqDo@wC@wBpAwEp@cBlA","meTgojBqA{CkAkAm@J~AvFlCxD`EpJRVhAHjAiClBcAoAIuAyAoABJi@dA?[o@{HaF","}q\\ytjBXXM`AjArAKt@nAr@rDQrKcB`EcBYk@WaFgBqCsDxBwC~@{A?u@v@mHlB","}rSsblBk@y@@a@X_@fBm@Gq@q@k@YBMrA_@`@_B^Xh@Kf@c@Zu@i@ELpAbAXhC`A`@dAIt@o@NgAIi@sAg@","kwTg~nBmAB_@t@NPzAMvCRu@j@D^zBdB|@FzAgA|BUbAg@wDoAeKu@","o~HqqtBPRzAEh@wAXMJn@n@GxAcAL_AeBK}@T[u@`@H`Bq@ReAU_@`@k@JaAw@Cq@pAwD~CGj@\\V`A?aBdAYbB","y|Lw{gBgEi@cFJxIj@pAM","ytMc_hBsDAg@V|C@bAFDb@jAGCq@sAI","_fU{lhB[m@iAc@qAO{@NnAzBX?CgAn@x@|A[","eoPwniBfB`Bl@LvAB|@_@YQXU}@c@uCSwAJ","mtXksiBn@V^nBv@h@ZpAEiAkAuDaBQ@t@Lg@","wgOkyiBcBlBe@J|AZzB_Bw@_AoA_@v@h@","wpOabkBn@HbBoA|@}ALk@S[cAIGx@eBVXbAs@~A","onUmvmBB]UI_G]fC`BhAB~@_@","sfPoymBlBv@H`@vEh@nCsBlCCOa@{@YNm@eEa@q@c@~AKcAeADu@cI_@iBiBm@Ns@o@YBh@v@]t@l@|AVNHe@^Ot@Z]vBs@\\v@L[LpA|A","u|UukpBMv@Z`Aj@HAc@^G^Pv@dB~@@n@b@dCc@V}AgBEzBQN]Oc@e@ImGJqBg@k@J","}`VkvpBOpAR|B`Ev@hBSr@N`@e@t@GdB^b@h@fBi@JdAT}@nAw@k@{@eEgBsCo@yB?Di@a@YL[_@KiBJUj@qB`A","yhIeyrBiAp@G`@h@nDxBv@t@CtAiBMqCNG[e@aBJjB_B?]eAs@h@QNa@K[m@AyAfCs@b@KRPh@","ujI}usBkA`BjBr@h@@oAg@h@}Ad@CE`@V@dAi@~@R?|@nAvAK\\aBw@h@t@[pA`Bl@jAwACcB[s@qB}A|BELa@v@`@ZGHa@s@s@Cc@e@LSWc@HpAqAaBM[p@gBl@Mf@aAF}AvA","avIi|sBQrBvCvA~@?~@YsA@C_@n@Kr@\\jAUx@uBx@u@Kg@V[_BsAl@QOMuAS}DlAgCxC","e~IsitBkAIEXL`C~AlAeAzAfCM~Bn@d@a@V}Al@VvAMjAg@Ra@mDSPu@k@i@k@Ly@[cD?o@[","uzO}oiB_C_@CTNp@l@h@dBPl@i@K_@aAY","qt]grlBk@Cr@VF~@zA_@P]u@e@gAN","w~_@{|pBu@ChAd@lBUrAgBm@[gBKP`@j@@c@Rf@NGNmAl@k@A","{rTmkrBYB@Pz@j@Jd@v@Nt@]CuASQ}@E[^k@K","{hTwmrBG\\z@x@jAG`@m@s@_@YBTZiBa@","srHe{uBETzAQTm@`AMRq@\\Nv@KHWwBYKFb@PsB?PVm@Tq@nA","ggJ{mrBWH@~@n@P~IgBaASwH^","ktIusrBEv@j@n@rBgARo@y@m@sB|@","{mHgluBBjAl@JrA]SBFe@S@FeB{@RKp@e@D","}oHi}fBwEiCeCo@eBFhCb@zF~C|@Q","_rIkjgBaIo@l@f@lDLMZXFhOnBv@?V]Ua@mCi@{Io@","saJwlgB_NKqAXrKZrC`@tAe@K[_AI","gcKiogBeEIw@VrJ`Af@\\JKKOR[qDu@","{gLgugBvCXeAv@|@[`B@`@m@yFi@Y^","crOg}iB{CRc@n@f@v@j@PdEQrBi@sAaAyBO","clSgfjBaBp@?^g@L|CTbA^l@KvIwEj@kAgEfAyBvAqABBq@iA|AeAATs@","agWknjBoDRaAb@[xA`BPtHWfCp@nC`BxDi@[M?c@g@Qf@YeAe@YHMOLYmBXmBYJc@Y_@pAi@Ba@y@Ek@j@aAPcDD","osWowkBuBlDfAl@dDv@h@e@\\cBoDcDOX","cwYofiBwArAo@HfAv@LlA~@Ki@E?a@xBLyBeA|DZsCcApA?l@Xv@YdELlCbAl@r@zARFr@YMJMmBEI`A^H|Dm@m@aAt@\\MJ|ALrBg@TOKYlBL@]y@I|Bw@cAmAq@MaBTwAYv@O?s@t@UlBFq@s@{C]Y[nAUNQO[~ANd@ULk@^CiFUw@ZSf@U]N]gCeAt@dAi@LZd@eAOKUt@M[]oAnAJ^g@^wCHLOi@w@h@aAi@[bAZzA?`@c@p@Iz@_A~DdBf@GG{@gA}AfCLKc@_IeAkBNjBx@N\\W~@{@d@qANcG[wAH}@f@Kr@jEfCeArBoDj@","icVw{iBjAn@mARDj@~@h@xANtHe@dEd@jAh@dFeAtImCxHy@~@s@Ma@gDMc@i@z@QtByAYaAsAy@{HYuErA{@jAcMjCj@iAeDc@To@Go@yCpA{@~@}@PZL]b@yBbAKx@RV","sySopjBxB@dC`A`McA|Cw@x@CNz@lBw@vC?sD_BtAwArCDdA_@VPC\\eA|@D^nACEo@`@aAOw@hC_@t@o@Uu@XcAEeAdDYn@c@gBQSUlB[eA?x@c@jBKbA{@eD|@s@GdEcBhAI}C_BoCGYn@_B\\yTaEeA?Oh@[E?w@[CeEdAiAz@uCf@vA@FVc@TDZx@JhAz@_@`@gAAe@k@kFw@rA}@EO}@\\YUf@cBi@XJ_Be@AwC~BIl@y@b@Gj@hDt@jDA`@b@oABCe@kEf@eE`DiAhChAc@`@DLb@_AhASfA~@rD`BfBfCN","im`@m}nB`BZbAbAo@vA`@lAh@LX`ArAvAVpAzBp@eAf@|B`BWhBp@d@^hBVb@~A\\XZVbBtBjE\\fBzA`AAfAzBjFRvBp@nAbBbC|Bj@\\U?sAZu@]qEl@oBOkDg@qAsK{P_Eg@[W}BgE{DcFk@gDaBy@MsCqDiBu@`@k@Wi@bA","ooVyejBoBIsCvBlEdBvAfBzBpAOvFf@@~CuDCg@mAsAbAOMs@rCaB^oAtAw@NgB|@_@_Bu@yAf@cAc@o@Bi@c@pA_B`FcA|BCbBs@eLpAxEuCkDQEWj@SnBBb@Yo@i@`@e@l@?zAt@bMqAjBZhC?g@XtBK^[Ju@y@Jc@g@vAL?{@pDaBeAMCS~AMb@f@^?f@u@?MqA@uCu@SWb@cB~@_Bv@YlBBOi@aBQOaArBeBzHaA?O{HN`@a@jDo@p@m@hCM^W{HZcGg@pAVqA~@{@Hq@QrAg@[O{BN_FgAWuAv@{@cBVyAg@eAFu@u@KmAbAaAvIu@~@y@_GdAgJRc@RqIy@WPpApAUTJJ`AEM[lBZiCvCZf@zB?~Av@cC?aC[o@~ArEb@u@P{BQ_BtAZv@}@e@wAkBXm@u@aBgCg@a@y@vAyBMg@c@@}B|@Jx@mApBi@~Cr@j@hBK\\v@~A`AaBIm@[E_@_@GmAp@|@KCTaB\\eAuChCgLbAg@|Fj@^Qa@q@uQeG_Dq@eDBmDv@mC?oGlBlB|AjBhCqAxAk@jBs@~@ZfC[f@xBvBjA\\^n@dDQpCn@dD`BbBtBu@fB_Bp@_ERcCfA{@rCpCdA`Lv@zBfAVf@K`@^Xb@KMi@T[h@GpAd@DReA`@sFVOl@rB|@wAdB@d@XRfFr@pDkAbAGMLf@NId@d@dAMTw@NYKLYcAMo@v@sBt@","_uUk_pBx@^A]|@SqAWlAGi@SsA@e@b@p@^","w|KmvpBWTRn@lAMn@q@L`@`@G\\u@gET","irT__rBIPZN`Bi@TXBi@UIX[w@KOd@gADPNSL","inJarrB?b@hAt@tA@n@]Be@iADJYi@_@kBZ","g{IsysBf@kAiAa@u@f@p@fAd@A","edImetBQp@xB\\x@An@o@_Dq@q@R","orH{duBC^x@_@BX\\AbAsAmAi@mAdB","oyHkzuBBRjA?b@U`@kDiALkA~C","obJiouBZbGM`CHPdBJ^l@tELbJ{EiDUq@g@oG}Ac@c@GcA_@UsBAk@V"],"fir":{"EDWW":"guKoljBw|A?ySeCuBC_LnHs`AhF{T`AkBBaFj@kItAmIrAmIBkIDmIPmIpAkI`BmIjBmIfAkIb@mIGct@e\\}w@?gb@rNvAzSr@zKjB@qArG^vBsClRaAbAcB`AcApM_@dCfEnKjIdD`@hFqMfEqLlI`AjH_@hGiFbB`@fEeCdC`AjHfEfEkHnKp~@xFrg@?v[iFjZuNrK}@np@bCv^bPnRpMp{A@rAma@~PSvB{WhFcAbXxAjy@tAbAaAFe@{A}BDy@Ze@d@E|AaCtA`AvD]@Q`D?tCs@OgAn@}@eAFS[sA@`Bu@Os@`@YqAe@qAI}EDiATyAMqBV[U]kIk@w@JW{DsDaAcCVuEb@SH]{@cBQg@ToA\\eBlI_@bAm@fCiDlEkCpGo@~CqAlEyE?irA","EGPX":"~xFunuB?yS_yF??n}@kfBfx@ypDllBrv@vl@xEtD?~g@mOpY{MxVqJ~LeHdJuK`HfUrWr\\n`@rDpErNbQjJkCnJo@tOeA`C_DhiCgg@bUAfW?z[gXj`@lIrMeFmEo@}SaJVe@^a@`@_@f@]j@[n@Wr@Wt@Sx@ObWdJkDgO[cBuScKEOL{APm@Vk@^k@d@g@j@g@n@c@v@c@B?vHbAl]bGBt@sCvDpMjj@fx@?f\\?\\sDt@eIlXxP?M?I?I?E?C?A???@?B?`B?_D?nG?dB?N?X?R?l@?~L?Q?oE?}M?iO?gx@?gD?fD?lc@?lJ?c}B?wjD?krA","EHAA":"ikLmxdBvD?n@vArAHL|@s@AiATuB~@c@HAr@z@JBb@t@p@|Af@nAg@rEt@pEfAh@UvBOFRi@PFr@bBi@tAAbAo@xBJbAc@QCnA_@|AT}B|@?h@zBOpA_@PXzBh@z@Kw@lClA`@ETmA?eBh@`@JEdAiDn@p@zAeCnAe@v@cAn@Cl@U`@Dt@L?RzAm@@VRUz@fAh@h@Jh@`Ad@ZFTpAx@VF[d@b@BInAURm@Ao@WcAS]NlAXaAZdDr@pAv@fBl@pAtAl@@h@y@p@Zp@@a@hAk@XLd@?JsBYWPuBG^r@Wj@mCb@Zl@Wp@^l@h@KbAPMx@f@Zh@KNR_Bl@Dh@xBKtBPZ]rCVjAu@dAj@jBDa@k@Dw@`Bg@HwAcASa@q@o@Ea@q@g@a@TS^HPK_@a@o@a@[y@b@Qg@y@m@@Hw@o@IUWh@WqAw@n@k@~AVRu@nEKNYxDo@DsArA{@x@IfChAnCUNTjEDVO[iApA_@fAT|@GB_AxB{AaAiAp@mA`ACL[x@XAd@|ClBlAc@fENt@MI]iBLEs@[_Ar@c@lAIlEvBGb@~@F~BSlARTu@Yw@~CHjCn@Nv@wA~Ad@^hCAPc@hFFs@d@lCvBdBl@nk@wHvMkB?i]?sAp^bAhRh@cGcIwH_KcCcDiCeDoFcHe\\ya@sNcQsDqEs\\o`@gUsW_\\g^w|A??hrAmExE_DpAqGn@mEjCgChDcAl@mI^]dBUnAPf@z@bBI\\c@RWtE`AbCzDrDKVj@v@\\jIZTpBWxALhAU|EEpAHpAd@a@XNr@aBt@rAARZdAGo@|@NfAuCr@aD?APwD\\uAaA}A`Ce@D[d@Ex@zA|BGd@cA`Ar@TnAAb@Xt@bArAFrBrB","EKDK":"goSggqBcnAr}A}QbWeVfZqKpE_@r@HfBTbBiAnAa@h@[nA{JxJd@fAtGnBr@hBvExCcAbDaLfYbt@d\\lIFjIc@lIgAlIkBjIaBlIqAlIQjIElIClIsAjIuA`Fk@jBCzTaAr`AiF~KoHtBBxSdCv|A?v|A?~[f^tKaHdHeJrJ_M~Ugd@fGcL?_h@m}@mr@i^xSo}@?ea@?qz@?q}Bq_A}{@e\\","ENOS":"qfP_bxBxWjEld@vSbBv@~Dx^rb@hU?~F?hJiQlB}b@ZsRxACzg@xp@dK?r\\?nJkWrMv}AhjAyI|Qqz@?q}Bq_A}{@e\\wDiO}AeG{JcAqD_@cB]cEg@s@]q@m@iA_CmCQaAO}@G[KiAQw@`@{ArBa@VcAhATJOVBh@Gd@N^?v@_ACiAZw@i@a@POOMBKFmAa@k@BMi@m@i@S{@e@oBaCiBC[X_@Ye@B{@UwAuA_AZmEfAqAJw@X]@y@XaAb@g@jA}CMe@m@_@sBc@yCK[[Og@USeBCD{@JcBt@iAh@[x@GZU_Bc@LQKGk@AWACQ{Bc@gC\\qCOy@Le@EcAm@m@]{EkAmBcBiBm@_BoByAcEjAoDHuA{Am@cAaAu@s@?uEn@kAbCaBHsAsIcYs@eDeDkBwAyBiAcEzQiLxT}Yx`A?|w@?lxA?","ENSV":"?o`zBi|F?_gAtZoJlCwYpIgn@xRaH`BqD|@oFrAaFlA_MzCuYdHsG~AbBv@~Dx^rb@hU?~F?hJiQlB}b@ZsRxACzg@xp@dK?r\\?nJkWrMv}AhjAyI|Qda@?n}@?h^ySxpDmlBjfBgx@?o}@?a`@?}zA","EPWW":"qj\\gecBbCiFbAcCfEa@dDeCa@cCjHoKgEgEaAkHdCeCa@gEhFcB^iGaAkHpLmIpMgEa@iFkIeDgEoK^eCbAqMbBaA`AcArCmR_@wBpAsGkBAs@{Kmo@jCgTsFyHeHkIqHgHoMaVqLcfCwHa~@|i@uM`HiBDmK^sE`@?P?T?X?p@?x@?b@?Q?g@?Y?K?y@?O?]?bA?`A?`A?`@?`@?`A?`A?bB?`@?`@?fE?^?bA?bB?dD?dD?`@?hF?|V?`@?`A?`A?fD?fF?bA?rO?dC?`A?vP?^?bA?bB?`A?dC?fE?`A?hF?`A?dD?bB?dC?dC?`A?`@?`A?`A?fD?bB?^?bB?dC?bB?`A?dC?bB?dD?bA?bC?bB?fD?lJ?`A?bA?bB?bB?fF?hF?bBdD?fD?rC?sB?bA?bB?dD?a@?bB?xB?rE?lA?vA?fE?dC?pL?hG?`A?nJ?fF?vQ?`@?`A?jGeC`AbAcB??`AbBa@hG`@|Ci@vJcHkHaA`AeCaAaAdCa@bCdCnJcBbC`AlIgEtPcCbB`AkHhF?bCdC_@hF`AhGfEtEk@tA}DnKkHjHcCqMkGfEeDfEa@`AbBfEaAdCbB`AeDhG^bBeDdC`@vQgDbBbBjHqMrNa@aAuP","ESMM":"uyUkksBMe@m@_@sBc@yCK[[Og@USeBCD{@JcBt@iAh@[x@GZU_Bc@LQKGk@AWACQ{Bc@gC\\qCOy@Le@Ei}@pVo_@jLay@rWpPhFlCpH~C`Jn@lLfK`LpU`^_Eh@cXhDw_@tK~DtEwT~NuM~ICxBOjPs^Vak@uOeZkOgf@wHoaDqn@Th_@vHtO|qA|g@l]rNh\\hN_t@~a@bfCvH`VpLfHnMjIpHxHdHfTrFlo@kCwA{Sfb@sN|w@?`LgYbAcDwEyCs@iBuGoBe@gAzJyJZoA`@i@hAoAUcBIgB^s@pKqEdVgZ|QcWbnAs}AwDiO}AeG{JcAqD_@cB]cEg@s@]q@m@iA_CmCQaAO}@G[KiAQw@`@{ArBa@VcAhATJOVBh@Gd@N^?v@_ACiAZw@i@a@POOMBKFmAa@k@BMi@m@i@S{@e@oBaCiBC[X_@Ye@B{@UwAuA_AZmEfAqAJw@X]@y@XaAb@g@jA}C","ESOS":"_af@o`zBf^hrAjJth@rJtj@xAxE_w@hf@a@bR?`O?tc@?xE?n_@naDpn@ff@vHdZjO`k@tOr^WNkPByBtM_JvT_O_EuEv_@uKbXiD~Di@qUa^gKaLo@mL_DaJmCqHqPiF`y@sWn_@kLh}@qVcAm@m@]{EkAmBcBiBm@_BoByAcEjAoDHuA{Am@cAaAu@s@?uEn@kAbCaBHsAsIcYs@eDeDkBwAyBiAcEzQiLxT}Y}CsOdNsTm@mAqBaExBuH}GaE|F?nA?xC?mK?oA?|B?{C?mC?}@?iG?cF?sE?gN?wP?iI?kU?~C?eB?mD?iI?{`@?sA?iA?}A?pA?T?d@?N?z@?o_@?g\\?weA?wq@?sA?aJ?qM?uN?bB?q@?oP?{C?cC?mC?uV?qx@?wB?e@?zB?{B?"},"hi":[["h",[[10.501,58.5029],[11.1431,57.7309],[11.7558,56.9982],[12.022,56.372],[12.134,56.08],[12.842,55.52],[12.8492,54.9186],[12.0048,54.4526],[11.892,54.25],[11.632,54.298],[10.976,54.57],[10.66,54.6561],[10.052,54.658],[8.748,54.634],[8.662,54.704],[8.6609,54.9102],[8.6,54.917],[8.428,55.0427],[8.392,55.069],[8.3361,55.0671],[8.333,55.067],[8.0004,55.0001],[5.864,55.0],[5.0,55.0],[5.0,55.0],[4.5324,54.5026],[4.333,54.645],[4.3196,54.6613],[4.0064,55.0403],[3.5079,55.8412],[3.5,55.854],[3.5,55.856],[3.5,56.51],[3.5,56.51],[4.4946,57.3357],[4.9945,57.0037],[5.0,57.0],[6.0,57.0],[6.547,57.0],[7.5,57.0],[7.5056,57.0029],[9.4306,57.9849],[10.501,58.5029]]]],"hiOutline":[[[10.501,58.5029],[11.1431,57.7309],[11.7558,56.9982],[12.022,56.372],[12.134,56.08],[12.842,55.52],[12.8492,54.9186],[12.0048,54.4526],[11.892,54.25],[11.632,54.298],[10.976,54.57],[10.66,54.6561],[10.052,54.658],[8.748,54.634],[8.662,54.704],[8.6609,54.9102],[8.6,54.917],[8.428,55.0427],[8.392,55.069],[8.3361,55.0671],[8.333,55.067],[8.0004,55.0001],[5.864,55.0],[5.0,55.0],[5.0,55.0],[4.5324,54.5026],[4.333,54.645],[4.3196,54.6613],[4.0064,55.0403],[3.5079,55.8412],[3.5,55.854],[3.5,55.856],[3.5,56.51],[3.5,56.51],[4.4946,57.3357],[4.9945,57.0037],[5.0,57.0],[6.0,57.0],[6.547,57.0],[7.5,57.0],[7.5056,57.0029],[9.4306,57.9849],[10.501,58.5029]]],"tma":[[[12.412,56.158],[12.531,56.035],[12.679,56.035],[12.733,55.999],[13.107,55.939],[13.116,55.734],[13.174,55.672],[13.148,55.478],[13.192,55.436],[13.135,55.303],[12.999,55.249],[12.651,55.235],[12.157,55.207],[11.979,55.195],[11.793,55.233],[11.681,55.249],[11.409,55.427],[11.362,55.848],[12.003,56.041],[12.412,56.158]]],"tmas":{"EKYT":[[[10.122,57.651],[10.481,57.652],[10.758,57.379],[10.816,57.035],[9.915,56.562],[9.711,56.642],[9.339,56.642],[8.793,56.642],[8.564,57.001],[8.606,57.121],[10.122,57.651]]],"EKKA":[[[8.792,56.643],[9.707,56.644],[9.916,56.563],[9.915,56.192],[9.499,56.056],[9.385,56.06],[8.315,56.086],[8.256,56.455],[8.792,56.643]]],"EKAH":[[[10.48,56.863],[10.785,56.586],[11.468,56.343],[11.385,56.106],[11.165,56.034],[10.929,56.06],[10.249,56.128],[9.914,56.193],[9.914,56.563],[10.48,56.863]]],"EKBI":[[[8.075,56.09],[8.314,56.089],[9.498,56.057],[9.915,55.884],[9.915,55.5],[9.692,55.489],[9.138,55.461],[8.954,55.459],[8.002,55.409],[8.145,55.614],[8.143,55.65],[8.075,56.09]]],"EKSP":[[[9.914,55.501],[10.064,55.317],[10.05,55.081],[10.048,55.065],[10.043,55.062],[9.515,54.85],[9.283,54.838],[9.219,54.874],[9.017,54.902],[8.679,54.918],[8.667,54.918],[8.448,55.071],[8.449,55.432],[8.953,55.458],[9.137,55.46],[9.914,55.501]]]}};
+const R=[
+ {id:'ekchdep',b:'TMA',d:270,u:'EKCH',f:'ADEP EKDK TMA',t:'D/E/I',c:'T&+V',at:[11.9,55.62],r:['turn','climb','speed'],v:'Transfer of communication',k:['Released by APP Copenhagen or APP Roskilde on transfer','Climb within SFL and RFL','Change of speed'],s:'EKDK ACC LAI, LAI 3 §2.5.3'},
+ {id:'esmmhi',d:270,u:'ESAA',f:'ESMM >F285',t:'A/C/V',c:'T& 20NM',at:[11.95,56.75],r:['turn'],v:'20 NM before the AoR boundary',k:['Traffic above FL285','Turn with regard to known traffic and Rhein UIR / Polaris FIR / ATCC Malmö sectors where applicable'],s:'LoA EKDK–ESAA, Annex B.3.2.13'},
+ {id:'disgo',b:'DISGO',fd:1,d:228,u:'ESAA',f:'ADEP ESMS via DISGO',t:'B',c:'T&V+280 DISGO RL',at:[13.19,55.249],r:['turn','climb','speed'],v:'After passing release line DISGO',k:['Turn with regard to Bremen FIR and Copenhagen Area','Climb to maximum FL280','Change of speed','ESMM clears FL110 or cruise level if lower'],s:'LoA EKDK–ESAA, Annex B.3.2.11'},
+ {id:'esgg',d:270,u:'ESAA',f:'ADEP ESGG TMA via DETNA/VADIN',t:'L',c:'TV',at:[11.60,57.20],r:['speed'],v:'Transfer of communication',k:['Released for speed control, with regard to known traffic','Transferred climbing to FL240 or cruise level if lower','Further releases may be given with TopSky Trf+Release'],s:'LoA EKDK–ESAA, Annex B.3.2.12'},
+ {id:'eksb',d:0,u:'EDWW',f:'ADES EKSB via AMRAK',t:'D',c:'T-A30',at:[9.751,54.82],r:['desc'],v:'Transfer of communication',k:['Released for descent to 3000 ft','From EDWW EID, transferred at FL70'],s:'LoA EDWW–EKDK, 3.4.1'},
+ {id:'geska',d:0,u:'EDYY',f:'ADES EKCH/EKRK/ESMS via GESKA',t:'B',c:'T-250 GESKA RL',at:[11.93,54.62],r:['desc'],v:'After crossing the GESKA release line',k:['Generally released for descent to FL250','From MUAC Holstein Low (YYHL), transferred at FL280'],s:'LoA EDWW–EKDK, 3.6.1'},
+ {id:'megar',d:15,u:'EDYY',f:'ADEP EDDH/EDHI via MEGAR',t:'B',c:'T+ GESKA RL',at:[11.65,54.47],r:['climb'],v:'After crossing the GESKA release line',k:['Generally released for climb','From MUAC Holstein Low (YYHL), transferred climbing to FL270'],s:'LoA EDWW–EKDK, 3.6.2'},
+ {id:'sco',d:90,u:'EGPX',f:'ScAC eastbound',t:'N/UN',c:'T& 25NM',at:[2.9,56.0],r:['turn'],v:'Within 25 NM of the North Sea High Area boundary',k:['Eastbound traffic released for turns by up to 45°','Not released for climb or descent without prior coordination'],s:'LoA EGPX–EKDK, 3.2.3.1'},
+ {id:'ensv',d:180,u:'ENOR',f:'ENSV',t:'N',c:'T& 20NM',at:[5.6,57.0],r:['turn'],v:'20 NM before the AoR boundary',k:['Traffic from Polaris ACC Stavanger to EKDK sector N','Turn with regard to known traffic, ACC Scottish AoR and Polaris ACC Oslo AoR'],s:'LoA EKDK–ENOR, 4.4.4'},
+ {id:'encn',d:160,u:'ENOR',f:'ADEP ENCN via RASVI/AMSEV',t:'V',c:'T&+ 20NM',at:[8.43,57.48],r:['turn','climb'],v:'20 NM before the AoR boundary',k:['Climb to FL280 or cruise level if lower','If cruise level is below FL280, hand over to EKDK L','With regard to known traffic'],s:'LoA EKDK–ENOR, 4.4.2'},
+ {id:'nirod',fd:1,d:180,u:'ENOR',f:'ADEP ENGM/ENRY/ENTO via NIROD',t:'V',c:'T&+ 20NM',at:[9.62,58.08],r:['turn','climb'],v:'20 NM before the AoR boundary',k:['ENGM: climb to RFL','ENRY/ENTO: climb to FL280 or cruise level if lower','If cruise level is below FL280, hand over to EKDK L'],s:'LoA EKDK–ENOR, 4.4.2'}
+];
+const LO={disgo:[95,-4],geska:[140,18],nirod:[0,-55]};
+const UNITS={EKCH:'Copenhagen / Roskilde APP',ESAA:'Sweden (ESAA)',EDWW:'Bremen (EDWW)',EDYY:'Maastricht UAC (EDYY)',EGPX:'Scottish (EGPX)',ENOR:'Polaris (ENOR)'};
+const ORDER=['EKCH','ESAA','EDWW','EDYY','EGPX','ENOR'];
+const REL=[['turn','&','Turns'],['climb','+','Climb'],['desc','-','Descent'],['speed','V','Speed'],['full','F','Full']];
+const PTS=[['AMRAK',9.751,54.824],['GESKA',11.933,54.618],['MEGAR',11.648,54.468],['NIROD',9.617,58.079],['RASVI',8.049,57.290],['AMSEV',8.802,57.675],['VADIN',11.644,57.138],['DETNA',11.069,57.588]];
+const ROE=null;
+const FIRN=[['EKDK','Copenhagen',9.6,55.9],['EDWW','Bremen',10.6,53.75],['EHAA','Amsterdam',5.2,53.7],['EGPX','Scottish',2.0,55.0],['ENSV','Stavanger',5.0,58.8],['ENOS','Oslo',10.0,59.4],['ESMM','Malmö',13.8,56.6],['ESOS','Stockholm',14.2,58.9]];
+const RLINES=[['DISGO',[[12.999,55.249],[13.439,55.249]]]];
+
+const dec=s=>{let i=0,x=0,y=0;const o=[];const one=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){x+=one();y+=one();o.push([x/1000,y/1000])}return o};
+const LAND=GEO.land.map(dec),FIR={};for(const k in GEO.fir)FIR[k]=dec(GEO.fir[k]);
+const D2R=Math.PI/180,mx=l=>l,my=l=>-Math.log(Math.tan(Math.PI/4+l*D2R/2))/D2R;
+const P=([a,b])=>[mx(a),my(b)];
+const path=(pts,close)=>'M'+pts.map(p=>P(p).map(v=>v.toFixed(3)).join(',')).join('L')+(close?'Z':'');
+const map=document.getElementById('map'),svg=document.getElementById('svg'),W0=document.getElementById('world'),LD=document.getElementById('leaders'),OV=document.getElementById('ov');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let w='';
+w+=`<path class="own" d="${path(FIR.EKDK,1)}"/>`+GEO.hi.map(h=>`<path class="own" d="${path(h[1],1)}"/>`).join('');
+w+=LAND.map(r=>`<path class="land" d="${path(r,1)}"/>`).join('');
+for(const k in FIR)if(k!=='EKDK')w+=`<path class="firl" d="${path(FIR[k],1)}"/>`;
+w+=`<path class="aor" d="${path(FIR.EKDK,1)}"/>`;
+w+=GEO.hiOutline.map(r=>`<path class="aor" d="${path(r,1)}"/>`).join('');
+w+=Object.values(GEO.tmas||{}).flat().map(r=>`<path class="firl" d="${path(r,1)}"/>`).join('');
+w+=(GEO.tma||[]).map(r=>`<path class="firl" d="${path(r,1)}"/>`).join('');
+w+=RLINES.map(l=>`<path class="rl" d="${path(l[1])}"/>`).join('');
+if(ROE){const rc=[];for(let i=0;i<=72;i++){const a=i*5*D2R;rc.push([ROE[0]+5/60*Math.sin(a)/Math.cos(ROE[1]*D2R),ROE[1]+5/60*Math.cos(a)])}w+=`<path class="dme" d="${path(rc,1)}"/>`}
+
+
+W0.innerHTML=w;
+
+const HOME={lon:[1.6,15.0],lat:[53.4,59.6]};
+let k=1,HK=1,cx=0,cy=0,sel=null;
+function size(){return [map.clientWidth,map.clientHeight]}
+function home(){const [W,H]=size();const x0=mx(HOME.lon[0]),x1=mx(HOME.lon[1]),y0=my(HOME.lat[1]),y1=my(HOME.lat[0]);k=Math.min((W-40)/(x1-x0),(H-40)/(y1-y0));HK=k;cx=(x0+x1)/2;cy=(y0+y1)/2;draw()}
+const S=ll=>{const [W,H]=size();const [x,y]=P(ll);return [(x-cx)*k+W/2,(y-cy)*k+H/2]};
+function draw(){
+  const [W,H]=size();W0.setAttribute('transform',`matrix(${k},0,0,${k},${W/2-cx*k},${H/2-cy*k})`);
+  const f=Math.max(.62,Math.min(1,W/1050));
+  let h='',l='';
+  for(const [id,n,lo,la] of FIRN){const [x,y]=S([lo,la]);h+=`<div class="lbl fn" style="left:${x}px;top:${y}px">${id}<small>${n}</small></div>`}
+  {const [x,y]=S([4.3,56.4]);h+=`<div class="lbl fn" style="left:${x}px;top:${y}px">EKDK upper</div>`}
+  const AL=30;const OB=[...PTS.map(p=>{const [x,y]=S([p[1],p[2]]);return {x:x+18,y:y-6,w:p[0].length*7+22,h:18}}),...(ROE?[(()=>{const [x,y]=S(ROE);return {x:x+10,y:y+6,w:34,h:24}})()]:[])];
+  for(const [n,lo,la] of PTS){const [x,y]=S([lo,la]);l+=`<path d="M${x},${y-4.5}L${x+4},${y+2.8}L${x-4},${y+2.8}Z" fill="none" stroke="var(--m-line)" stroke-width="1"/>`;h+=`<div class="lbl pt" style="left:${x+6}px;top:${y-9}px">${n}</div>`}
+  if(ROE){const [x,y]=S(ROE);let d='';for(let i=0;i<6;i++){const a=i*60*D2R;d+=(i?'L':'M')+(x+5*Math.cos(a))+','+(y+5*Math.sin(a))}l+=`<path d="${d}Z" fill="none" stroke="var(--m-line)" stroke-width="1"/>`;h+=`<div class="lbl pt" style="left:${x+7}px;top:${y+9}px">ROE</div>`;
+   const [dx,dy]=S([ROE[0]+5.6/60/Math.cos(ROE[1]*D2R),ROE[1]]);h+=`<div class="lbl pt" style="left:${dx+4}px;top:${dy}px;transform:translate(0,-50%)">D5</div>`}
+  for(const [n,ll] of RLINES){const [x,y]=S(ll[0]);h+=`<div class="lbl pt" style="left:${x}px;top:${y-10}px;transform:translate(-50%,-50%)">${n} RL</div>`}
+  const BR=[FIR.EKDK,...GEO.hiOutline].map(r=>r.map(S));const RLS={TMA:(GEO.tma||[]).map(r=>r.map(S))};for(const g in (GEO.tmas||{}))RLS['TMA:'+g]=GEO.tmas[g].map(r=>r.map(S));for(const [n,ll] of RLINES)RLS[n]=[ll.map(S)];
+  const near=(p,rings,closed)=>{let b=null;for(const r of rings){const n=r.length;for(let i=0;i<n-(closed?0:1);i++){const a=r[i],c=r[(i+1)%n];const dx=c[0]-a[0],dy=c[1]-a[1],L=dx*dx+dy*dy;if(!L)continue;let s=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L;s=Math.max(0,Math.min(1,s));const qx=a[0]+s*dx,qy=a[1]+s*dy,d=(qx-p[0])**2+(qy-p[1])**2;if(!b||d<b.d)b={d,qx,qy,tx:dx/Math.sqrt(L),ty:dy/Math.sqrt(L)}}}return b};
+  const C=R.map(r=>{const P0=S(r.at);const a=r.d*D2R,fx=Math.sin(a),fy=-Math.cos(a);let hx,hy,ux,uy;
+    if(r.b==='TUMGU'){const A=S([11.63,59.891]),O=S([11.957,59.329]);let vx=O[0]-A[0],vy=O[1]-A[1];const n=Math.hypot(vx,vy)||1;ux=vx/n;uy=vy/n;return {r,ux,uy,tx:A[0]-ux*AL,ty:A[1]-uy*AL,hx:A[0],hy:A[1]}}
+    if(r.b==='D5'){const [cx0,cy0]=S(ROE);const [ex]=S([ROE[0]+5/60/Math.cos(ROE[1]*D2R),ROE[1]]);const rad=ex-cx0;ux=fx;uy=fy;hx=cx0+ux*rad;hy=cy0+uy*rad;return {r,ux,uy,tx:hx-ux*AL,ty:hy-uy*AL,hx,hy}}
+    const nb=near(P0,r.b?RLS[r.b]:BR,!r.b||r.b.startsWith('TMA'));ux=-nb.ty;uy=nb.tx;if(ux*fx+uy*fy<0){ux=-ux;uy=-uy}if(r.fd){ux=fx;uy=fy}
+    hx=nb.qx;hy=nb.qy;return {r,ux,uy,tx:hx-ux*AL,ty:hy-uy*AL,hx,hy}});
+  for(const c of C){const r=c.r;h+=`<button class="co${sel===r.id?' sel':''}" data-id="${r.id}" style="left:${c.tx}px;top:${c.ty}px;transform:translate(-50%,-50%) scale(${f})">${esc(r.f)} → ${esc(r.t)}<b>${esc(r.c)}</b></button>`}
+  OV.innerHTML=h;
+  const els=[...OV.querySelectorAll('.co')];
+  C.forEach((c,i)=>{c.w=els[i].offsetWidth*f+8;c.h=els[i].offsetHeight*f+6;const dd=(Math.abs(c.ux)*c.w+Math.abs(c.uy)*c.h)/2+4;c.bx=c.tx-c.ux*dd;c.by=c.ty-c.uy*dd;c.ix=c.bx;c.iy=c.by});
+  {const sc=Math.max(.6,Math.min(1.3,W/1041));
+   const AS=C.map(c=>[c.tx,c.ty,c.hx,c.hy]);
+   const segX=(a,b)=>{const d=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);const p1=[a[0],a[1]],p2=[a[2],a[3]],p3=[b[0],b[1]],p4=[b[2],b[3]];const d1=d(p3,p4,p1),d2=d(p3,p4,p2),d3=d(p1,p2,p3),d4=d(p1,p2,p4);return ((d1>0)!==(d2>0))&&((d3>0)!==(d4>0))};
+   const segR=(s,r)=>{let t0=0,t1=1;const dx=s[2]-s[0],dy=s[3]-s[1];const P=[-dx,dx,-dy,dy],Q=[s[0]-r.x0,r.x1-s[0],s[1]-r.y0,r.y1-s[1]];for(let i=0;i<4;i++){if(P[i]===0){if(Q[i]<0)return false}else{const u=Q[i]/P[i];if(P[i]<0){if(u>t1)return false;if(u>t0)t0=u}else{if(u<t0)return false;if(u<t1)t1=u}}}return t0<=t1};
+   const ovl=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
+   const OBR=OB.map(o=>({x0:o.x-o.w/2,x1:o.x+o.w/2,y0:o.y-o.h/2,y1:o.y+o.h/2}));
+   const placed=[],legs=[];
+   const order=C.map((c,i)=>i).sort((i,j)=>C[j].ty-C[i].ty);
+   for(let rd=0;rd<3;rd++){let bad=0;for(const i of order){const c=C[i];if(rd&&placed[i]&&!c.bad)continue;const o=LO[c.r.id]||[-c.ux*60,-c.uy*60];const a0=Math.atan2(o[1],o[0]);const L0=Math.max(Math.hypot(o[0],o[1])*sc,(Math.abs(Math.cos(a0))*c.w+Math.abs(Math.sin(a0))*c.h)/2+14);
+     let best=null;
+     for(const dm of [.7,.85,1,1.2,1.45,1.75,2.1,2.6,3.2,4,5,6.5])for(const da of [0,14,-14,28,-28,45,-45,65,-65,90,-90,115,-115,145,-145,180]){const an=a0+da*D2R,dd=L0*dm;const x=c.tx+Math.cos(an)*dd,y=c.ty+Math.sin(an)*dd;
+       const r={x0:x-c.w/2-3,x1:x+c.w/2+3,y0:y-c.h/2-3,y1:y+c.h/2+3};const vx=x-c.tx,vy=y-c.ty,hw2=c.w/2,hh2=c.h/2;const tt=Math.min(Math.abs(vx)>1e-6?hw2/Math.abs(vx):1e9,Math.abs(vy)>1e-6?hh2/Math.abs(vy):1e9);const lg=[c.tx,c.ty,x-vx*Math.min(1,tt),y-vy*Math.min(1,tt)];
+       let cost=dm*3+Math.abs(da)/18;
+       placed.forEach((p,k)=>{if(p&&k!==i&&ovl(r,p))cost+=1e5});
+       for(const p of OBR)if(ovl(r,p))cost+=25;
+       const ra={x0:r.x0-6,x1:r.x1+6,y0:r.y0-6,y1:r.y1+6};AS.forEach((s,j)=>{if(segR(s,j===i?r:ra))cost+=j===i?40:1e6;if(j!==i&&segX(lg,s))cost+=30});
+       legs.forEach((g,k)=>{if(g&&k!==i){if(segX(lg,g))cost+=1e5;if(segR(g,r))cost+=1e5}});
+       placed.forEach((p,k)=>{if(p&&k!==i&&segR(lg,p))cost+=1e5});
+       if(r.x0<4||r.y0<4||r.x1>W-4||r.y1>H-4)cost+=15;
+       if(!best||cost<best.cost)best={cost,x,y,r,lg}}
+     c.bx=best.x;c.by=best.y;placed[i]=best.r;legs[i]=best.lg;c.lg=best.lg;c.bad=best.cost>=1e5;if(c.bad)bad++}if(!bad)break;
+     C.forEach((c,i)=>{if(c.bad)return;placed.forEach((p,k)=>{if(k!==i&&p&&(ovl(placed[i],p)||segR(legs[i],p)||segR(legs[k],placed[i])))c.bad=true})})}}
+  C.forEach((c,i)=>{els[i].style.left=c.bx+'px';els[i].style.top=c.by+'px';const s=sel===c.r.id;
+    if(Math.hypot(c.lg[2]-c.tx,c.lg[3]-c.ty)>4)l+=`<line x1="${c.tx}" y1="${c.ty}" x2="${c.lg[2]}" y2="${c.lg[3]}" stroke="var(--m-line)" stroke-width="1" opacity=".8"/>`;
+    const px=-c.uy,py=c.ux,hb=11,hw=8.5;const bx=c.hx-c.ux*hb,by=c.hy-c.uy*hb;
+    l+=`<line x1="${c.tx}" y1="${c.ty}" x2="${bx}" y2="${by}" stroke="var(--m-arrow)" stroke-width="${s?6.5:5}" stroke-linecap="round"/><path d="M${c.hx},${c.hy}L${bx+px*hw},${by+py*hw}L${bx-px*hw},${by-py*hw}Z" fill="var(--m-arrow)"/>`});
+  LD.innerHTML=l;
+}
+function show(id,fly){
+  sel=id;const r=R.find(x=>x.id===id);
+  document.getElementById('detail').innerHTML=`<p class="unit">${esc(UNITS[r.u])}</p><h2>${esc(r.f)} → ${esc(r.t)}</h2><p class="code">${esc(r.c)}</p>
+  <div class="chips">${REL.map(([key,sym,n])=>`<span class="chip${r.r.includes(key)?' on':''}"><code>${esc(sym)}</code>${n}</span>`).join('')}</div>
+  <dl><div><dt>Valid from</dt><dd>${esc(r.v)}</dd></div><div><dt>Conditions</dt><dd><ul>${r.k.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></dd></div></dl>
+  <p class="src">Source: ${esc(r.s)}</p>`;
+  document.querySelectorAll('.row').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
+  if(fly){const [W,H]=size();const [x,y]=S(r.at);if(x<60||y<60||x>W-60||y>H-60){[cx,cy]=P(r.at)}}
+  draw();
+}
+document.getElementById('list').innerHTML=ORDER.map(u=>{const rs=R.filter(r=>r.u===u);return rs.length?`<h3>${esc(UNITS[u])}</h3>`+rs.map(r=>`<button class="row" data-id="${r.id}"><span>${esc(r.f)} → ${esc(r.t)}</span><b>${esc(r.c)}</b></button>`).join(''):''}).join('');
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('.row');if(b){show(b.dataset.id,true);if(innerWidth<=860)map.scrollIntoView({block:'start'})}});
+OV.addEventListener('click',e=>{const b=e.target.closest('.co');if(b)show(b.dataset.id,false)});
+
+function zoomAt(f,px,py){const [W,H]=size();const nk=Math.max(25,Math.min(4000,k*f));const wx=(px-W/2)/k+cx,wy=(py-H/2)/k+cy;k=nk;cx=wx-(px-W/2)/k;cy=wy-(py-H/2)/k;draw()}
+map.addEventListener('wheel',e=>{e.preventDefault();const b=map.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-b.left,e.clientY-b.top)},{passive:false});
+const ptr=new Map();let pinch=0;
+map.addEventListener('pointerdown',e=>{if(e.target.closest('.co,.ctl,.legend'))return;map.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);map.classList.add('drag')});
+map.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId);
+  if(ptr.size===1){cx-=(e.clientX-p[0])/k;cy-=(e.clientY-p[1])/k;ptr.set(e.pointerId,[e.clientX,e.clientY]);draw()}
+  else{ptr.set(e.pointerId,[e.clientX,e.clientY]);const [a,b]=[...ptr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){const r=map.getBoundingClientRect();zoomAt(d/pinch,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top)}pinch=d}});
+const up=e=>{ptr.delete(e.pointerId);pinch=0;if(!ptr.size)map.classList.remove('drag')};
+map.addEventListener('pointerup',up);map.addEventListener('pointercancel',up);
+const zc=f=>{const [W,H]=size();zoomAt(f,W/2,H/2)};
+document.getElementById('zin').onclick=()=>zc(1.4);document.getElementById('zout').onclick=()=>zc(1/1.4);document.getElementById('zre').onclick=home;
+map.addEventListener('keydown',e=>{const s=60/k;if(e.key==='ArrowLeft')cx-=s;else if(e.key==='ArrowRight')cx+=s;else if(e.key==='ArrowUp')cy-=s;else if(e.key==='ArrowDown')cy+=s;else if(e.key==='+'||e.key==='=')return zc(1.3);else if(e.key==='-')return zc(1/1.3);else return;e.preventDefault();draw()});
+let lw=0;const ro=new ResizeObserver(()=>{const [W]=size();if(!lw)home();else draw();lw=W});ro.observe(map);
+show('geska',false);
+}
+</script>
+</body>
+</html>

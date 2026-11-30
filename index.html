@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VATSCA release maps</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: operational tool shell; IDEA: one chart case with two sheets; PICTURE: the selected map fills the frame;
+   COLOUR and TYPE: VATSCA secondary #1a475f bar, primary #43c6e7 active tab, Roboto; LAYOUT: bar with tabs, map below */
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;font:16px/1.4 "Roboto",system-ui,sans-serif;background:#1a475f}
+header{background:#1a475f;color:#fff;padding:8px max(2vw,14px);display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+h1{font:500 18px/1.2 "Roboto",sans-serif;margin:0}
+nav{display:flex;gap:0}
+nav button{font:500 15px "Roboto",sans-serif;min-height:40px;padding:0 18px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#dfebeb;cursor:pointer;border-radius:0}
+nav button+button{border-left:0}
+nav button[aria-selected=true]{background:#43c6e7;border-color:#43c6e7;color:#011328}
+nav button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{flex:1;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}
+iframe.on{display:block}
+@media(max-width:860px){body{height:auto}main{height:auto}iframe{position:static;height:calc(100vh - 56px);min-height:600px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">ESMM CTR – releases from adjacent units</h1>
+  <nav role="tablist" aria-label="Choose map">
+    <button role="tab" id="t-esmm" data-k="esmm" aria-selected="true">ESMM</button>
+    <button role="tab" id="t-ekdk" data-k="ekdk" aria-selected="false">EKDK</button>
+    <button role="tab" id="t-esos" data-k="esos" aria-selected="false">ESOS</button>
+  </nav>
+</header>
+<main>
+  <iframe id="f-esmm" class="on" src="esmm.html" title="ESMM release map"></iframe>
+  <iframe id="f-ekdk" title="EKDK release map"></iframe>
+  <iframe id="f-esos" title="ESOS release map"></iframe>
+</main>
+<script>
+{
+const T={esmm:'ESMM CTR – releases from adjacent units',ekdk:'EKDK CTR – releases from adjacent units',esos:'ESOS CTR – releases from adjacent units'};
+function go(k){if(!T[k])k='esmm';
+  for(const x of ['esmm','ekdk','esos']){const f=document.getElementById('f-'+x),b=document.getElementById('t-'+x);const on=x===k;
+    if(on&&!f.getAttribute('src'))f.setAttribute('src',x+'.html');f.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
+  document.getElementById('ttl').textContent=T[k];
+  if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.k)});
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+go(location.hash.slice(1)||'esmm');
+}
+</script>
+</body>
+</html>
