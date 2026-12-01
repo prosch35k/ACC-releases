@@ -153,6 +153,13 @@ const RLINES=[['OLPIB',[[12.29,55.212],[12.491,54.722]]]];
 
 const dec=s=>{let i=0,x=0,y=0;const o=[];const one=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){x+=one();y+=one();o.push([x/1000,y/1000])}return o};
 const LAND=GEO.land.map(dec),FIR={};for(const k in GEO.fir)FIR[k]=dec(GEO.fir[k]);
+const _pip=(x,y,R)=>{let o=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const [xi,yi]=R[i],[xj,yj]=R[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o};
+const _ALLR=Object.values(FIR),_inAny=(x,y)=>_ALLR.some(R=>_pip(x,y,R));
+const sharedLines=R=>{const out=[];let cur=null;const n=R.length;for(let i=0;i<n;i++){const a=R[i],b=R[(i+1)%n];const L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(L/0.08));for(let s=0;s<k;s++){const p=[a[0]+(b[0]-a[0])*s/k,a[1]+(b[1]-a[1])*s/k],q=[a[0]+(b[0]-a[0])*(s+1)/k,a[1]+(b[1]-a[1])*(s+1)/k];const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,dx=q[0]-p[0],dy=q[1]-p[1],dl=Math.hypot(dx,dy)||1,nx=-dy/dl*0.02,ny=dx/dl*0.02;const keep=_inAny(mx+nx,my+ny)&&_inAny(mx-nx,my-ny);if(keep){if(!cur){cur=[p];out.push(cur)}cur.push(q)}else cur=null}}return out};
+const _lb=(()=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const r of LAND)for(const [x,y] of r){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}return {x0,x1,y0,y1}})();
+const _oe=p=>Math.abs(p[0]-_lb.x0)<0.003||Math.abs(p[0]-_lb.x1)<0.003||Math.abs(p[1]-_lb.y0)<0.003||Math.abs(p[1]-_lb.y1)<0.003;
+const landLines=r=>{const cl=Math.abs(r[0][0]-r[r.length-1][0])+Math.abs(r[0][1]-r[r.length-1][1])<0.04;const pts=cl?[...r,r[0]]:r;const out=[];let cur=null;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(_oe(a)&&_oe(b)){cur=null;continue}if(!cur){cur=[a];out.push(cur)}cur.push(b)}if(cl&&out.length>1&&out[0][0]===pts[0]&&out[out.length-1][out[out.length-1].length-1]===pts[pts.length-1]){const l=out.pop();out[0]=[...l,...out[0].slice(1)]}return out};
+
 const D2R=Math.PI/180,mx=l=>l,my=l=>-Math.log(Math.tan(Math.PI/4+l*D2R/2))/D2R;
 const P=([a,b])=>[mx(a),my(b)];
 const path=(pts,close)=>'M'+pts.map(p=>P(p).map(v=>v.toFixed(3)).join(',')).join('L')+(close?'Z':'');
@@ -161,8 +168,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 let w='';
 w+=`<path class="own" d="${path(FIR.ESMM,1)}"/>`+GEO.hi.map(h=>`<path class="own" d="${path(h[1],1)}"/>`).join('');
-w+=LAND.map(r=>`<path class="land" d="${path(r,1)}"/>`).join('');
-for(const k in FIR)if(k!=='ESMM')w+=`<path class="firl" d="${path(FIR[k],1)}"/>`;
+w+=LAND.flatMap(landLines).map(r=>`<path class="land" d="${path(r,0)}"/>`).join('');
+for(const k in FIR)if(k!=='ESMM')w+=sharedLines(FIR[k]).map(l=>`<path class="firl" d="${path(l,0)}"/>`).join('');
 w+=`<path class="aor" d="${path(FIR.ESMM,1)}"/>`;
 w+=GEO.hiOutline.map(r=>`<path class="aor" d="${path(r,1)}"/>`).join('');
 w+=(GEO.tma||[]).map(r=>`<path class="firl" d="${path(r,1)}"/>`).join('');
