@@ -217,7 +217,24 @@ function draw(){
        if(r.x0<4||r.y0<4||r.x1>W-4||r.y1>H-4)cost+=15;
        if(!best||cost<best.cost)best={cost,x,y,r,lg}}
      c.bx=best.x;c.by=best.y;placed[i]=best.r;legs[i]=best.lg;c.lg=best.lg;c.bad=best.cost>=1e5;if(c.bad)bad++}if(!bad)break;
-     C.forEach((c,i)=>{if(c.bad)return;placed.forEach((p,k)=>{if(k!==i&&p&&(ovl(placed[i],p)||segR(legs[i],p)||segR(legs[k],placed[i])))c.bad=true})})}}
+     C.forEach((c,i)=>{if(c.bad)return;placed.forEach((p,k)=>{if(k!==i&&p&&(ovl(placed[i],p)||segR(legs[i],p)||segR(legs[k],placed[i])))c.bad=true})})}
+   {const anyBad=C.some(c=>c.bad),maxL=Math.max(0,...C.map(c=>Math.hypot(c.lg[2]-c.lg[0],c.lg[3]-c.lg[1])));
+    if(anyBad||maxL>110*sc){
+     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const c of C)for(const [x,y] of [[c.tx,c.ty],[c.hx,c.hy]]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+     const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=Math.max(40,(x1-x0)/2*1.02),ry=Math.max(40,(y1-y0)/2*1.02),n=C.length;
+     const th=C.map(c=>Math.atan2((c.ty-cy)/ry,(c.tx-cx)/rx));
+     const LG=(c,x,y)=>{const hw2=c.w/2,hh2=c.h/2;let lg=null,lb=1e9;for(let k=0;k<=20;k++){const q=k/20,px=c.tx+(c.hx-c.tx)*q,py=c.ty+(c.hy-c.ty)*q,qx=Math.max(x-hw2,Math.min(x+hw2,px)),qy=Math.max(y-hh2,Math.min(y+hh2,py)),dq=Math.hypot(qx-px,qy-py);if(dq<lb-.01){lb=dq;lg=[px,py,qx,qy]}}return lg};
+     const RC=(c,x,y)=>({x0:x-c.w/2-3,x1:x+c.w/2+3,y0:y-c.h/2-3,y1:y+c.h/2+3});
+     let sol=null;
+     for(let g=0;g<12&&!sol;g++){const m=10+g*18,A=th.slice();
+      const pos=i=>{const a=A[i],ca=Math.cos(a),sa=Math.sin(a),c=C[i],d=(Math.abs(ca)*c.w+Math.abs(sa)*c.h)/2;return [cx+ca*(rx+m+d),cy+sa*(ry+m+d)]};
+      const idx=[...Array(n).keys()].sort((i,j)=>A[i]-A[j]);
+      for(let it=0;it<600;it++){let mv=false;for(let k=0;k<n;k++){const i=idx[k],j=idx[(k+1)%n];if(i===j)continue;const [ax,ay]=pos(i),[bx,by]=pos(j);if(ovl(RC(C[i],ax,ay),RC(C[j],bx,by))){A[i]-=.01;A[j]+=.01;mv=true}}if(!mv)break}
+      const P=C.map((c,i)=>pos(i)),RR=C.map((c,i)=>RC(c,P[i][0],P[i][1])),GG=C.map((c,i)=>LG(c,P[i][0],P[i][1]));
+      let ok=true;
+      for(let i=0;i<n&&ok;i++)for(let j=0;j<n;j++){if(i===j)continue;if(ovl(RR[i],RR[j])||segR(GG[j],RR[i])||(j>i&&segX(GG[i],GG[j]))||segR(AS[j],RR[i])){ok=false;break}}
+      if(ok)sol={P,GG}}
+     if(sol)C.forEach((c,i)=>{c.bx=sol.P[i][0];c.by=sol.P[i][1];c.lg=sol.GG[i]})}}}
   C.forEach((c,i)=>{els[i].style.left=c.bx+'px';els[i].style.top=c.by+'px';const s=sel===c.r.id;
     if(Math.hypot(c.lg[2]-c.lg[0],c.lg[3]-c.lg[1])>4)l+=`<line x1="${c.lg[0]}" y1="${c.lg[1]}" x2="${c.lg[2]}" y2="${c.lg[3]}" stroke="var(--m-line)" stroke-width="1" opacity=".8"/>`;
     const px=-c.uy,py=c.ux,hb=11,hw=8.5;const bx=c.hx-c.ux*hb,by=c.hy-c.uy*hb;
