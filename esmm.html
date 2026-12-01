@@ -215,41 +215,22 @@ function draw(){
    const segR=(s,r)=>{let t0=0,t1=1;const dx=s[2]-s[0],dy=s[3]-s[1];const P=[-dx,dx,-dy,dy],Q=[s[0]-r.x0,r.x1-s[0],s[1]-r.y0,r.y1-s[1]];for(let i=0;i<4;i++){if(P[i]===0){if(Q[i]<0)return false}else{const u=Q[i]/P[i];if(P[i]<0){if(u>t1)return false;if(u>t0)t0=u}else{if(u<t0)return false;if(u<t1)t1=u}}}return t0<=t1};
    const ovl=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
    const OBR=OB.map(o=>({x0:o.x-o.w/2,x1:o.x+o.w/2,y0:o.y-o.h/2,y1:o.y+o.h/2}));
-   const placed=[],legs=[];
-   const order=C.map((c,i)=>i).sort((i,j)=>C[j].ty-C[i].ty);
-   for(let rd=0;rd<3;rd++){let bad=0;for(const i of order){const c=C[i];if(rd&&placed[i]&&!c.bad)continue;const o=LO[c.r.id]||[-c.ux*60,-c.uy*60];const a0=Math.atan2(o[1],o[0]);const L0=Math.max(Math.hypot(o[0],o[1])*sc,(Math.abs(Math.cos(a0))*c.w+Math.abs(Math.sin(a0))*c.h)/2+14);
-     let best=null;
-     for(const dm of [.7,.85,1,1.2,1.45,1.75,2.1,2.6,3.2,4,5,6.5])for(const da of [0,14,-14,28,-28,45,-45,65,-65,90,-90,115,-115,145,-145,180]){const an=a0+da*D2R,dd=L0*dm;const x=c.tx+Math.cos(an)*dd,y=c.ty+Math.sin(an)*dd;
-       const r={x0:x-c.w/2-3,x1:x+c.w/2+3,y0:y-c.h/2-3,y1:y+c.h/2+3};const hw2=c.w/2,hh2=c.h/2;let lg=null,lb=1e9;for(let k=0;k<=20;k++){const q=k/20,px=c.tx+(c.hx-c.tx)*q,py=c.ty+(c.hy-c.ty)*q,qx=Math.max(x-hw2,Math.min(x+hw2,px)),qy=Math.max(y-hh2,Math.min(y+hh2,py)),dq=Math.hypot(qx-px,qy-py);if(dq<lb-.01){lb=dq;lg=[px,py,qx,qy]}}
-       let cost=dm*3+Math.abs(da)/18;
-       placed.forEach((p,k)=>{if(p&&k!==i&&ovl(r,p))cost+=1e5});
-       for(const p of OBR)if(ovl(r,p))cost+=25;
-       const ra={x0:r.x0-6,x1:r.x1+6,y0:r.y0-6,y1:r.y1+6};AS.forEach((s,j)=>{if(segR(s,j===i?r:ra))cost+=j===i?40:1e6;if(j!==i&&segX(lg,s))cost+=30});
-       legs.forEach((g,k)=>{if(g&&k!==i){if(segX(lg,g))cost+=1e5;if(segR(g,r))cost+=1e5}});
-       placed.forEach((p,k)=>{if(p&&k!==i&&segR(lg,p))cost+=1e5});
-       if(r.x0<4||r.y0<4||r.x1>W-4||r.y1>H-4)cost+=15;
-       if(!best||cost<best.cost)best={cost,x,y,r,lg}}
-     c.bx=best.x;c.by=best.y;placed[i]=best.r;legs[i]=best.lg;c.lg=best.lg;c.bad=best.cost>=1e5;if(c.bad)bad++}if(!bad)break;
-     C.forEach((c,i)=>{if(c.bad)return;placed.forEach((p,k)=>{if(k!==i&&p&&(ovl(placed[i],p)||segR(legs[i],p)||segR(legs[k],placed[i])))c.bad=true})})}
-   {const anyBad=C.some(c=>c.bad),maxL=Math.max(0,...C.map(c=>Math.hypot(c.lg[2]-c.lg[0],c.lg[3]-c.lg[1])));
-    if(anyBad||maxL>110*sc){
-     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const c of C)for(const [x,y] of [[c.tx,c.ty],[c.hx,c.hy]]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-     const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=Math.max(40,(x1-x0)/2*1.02),ry=Math.max(40,(y1-y0)/2*1.02),n=C.length;
-     const LG=(c,x,y)=>{const hw2=c.w/2,hh2=c.h/2;let lg=null,lb=1e9;for(let k=0;k<=20;k++){const q=k/20,px=c.tx+(c.hx-c.tx)*q,py=c.ty+(c.hy-c.ty)*q,qx=Math.max(x-hw2,Math.min(x+hw2,px)),qy=Math.max(y-hh2,Math.min(y+hh2,py)),dq=Math.hypot(qx-px,qy-py);if(dq<lb-.01){lb=dq;lg=[px,py,qx,qy]}}return lg};
-     const RC=(c,x,y)=>({x0:x-c.w/2-5,x1:x+c.w/2+5,y0:y-c.h/2-5,y1:y+c.h/2+5});
-     const mid=c=>[(c.tx+c.hx)/2,(c.ty+c.hy)/2];
-     const A=C.map(c=>{const m=mid(c);return Math.atan2((m[1]-cy)/ry,(m[0]-cx)/rx)}),idx=[...Array(n).keys()].sort((i,j)=>A[i]-A[j]);
-     const pos0=i=>{const a=A[i],ca=Math.cos(a),sa=Math.sin(a),c=C[i],d=(Math.abs(ca)*c.w+Math.abs(sa)*c.h)/2;return [cx+ca*(rx+10+d),cy+sa*(ry+10+d)]};
-     for(let it=0;it<800;it++){let mv=false;for(let k=0;k<n;k++){const i=idx[k],j=idx[(k+1)%n];if(i===j)continue;const [ax,ay]=pos0(i),[bx,by]=pos0(j);if(ovl(RC(C[i],ax,ay),RC(C[j],bx,by))){A[i]-=.008;A[j]+=.008;mv=true}}if(!mv)break}
-     const PR={},PG={},PP={};
-     for(const i of idx){const c=C[i],ex=Math.cos(A[i])*rx,ey=Math.sin(A[i])*ry,L=Math.hypot(ex,ey)||1,dx=ex/L,dy=ey/L,m=mid(c);
-      const t0=Math.max(0,(m[0]-cx)*dx+(m[1]-cy)*dy)+(Math.abs(dx)*c.w+Math.abs(dy)*c.h)/2+10;let best=null,last=null;
-      let s0=null;for(let s=0;s<=1500;s+=6){if(s0!==null&&s>s0+180)break;const x=cx+dx*(t0+s),y=cy+dy*(t0+s),r=RC(c,x,y),lg=LG(c,x,y);last={x,y,r,lg};let ok=true,cost=s;
-       for(let j=0;j<n&&ok;j++){const sg=AS[j];if(j===i){if(segR(sg,{x0:r.x0+4,x1:r.x1-4,y0:r.y0+4,y1:r.y1-4}))ok=false}else if(segR(sg,r))ok=false}
-       for(const k in PR){if(!ok)break;if(ovl(r,PR[k]))ok=false;else{if(segR(lg,PR[k])||segR(PG[k],r))cost+=300;if(segX(lg,PG[k]))cost+=60}}
-       if(ok){if(s0===null)s0=s;if(!best||cost<best.cost)best={...last,cost}}}
-      best=best||last;PR[i]=best.r;PG[i]=best.lg;PP[i]=[best.x,best.y]}
-     C.forEach((c,i)=>{c.bx=PP[i][0];c.by=PP[i][1];c.lg=PG[i]})}}}
+   const n=C.length,PR={},PG={},PP={};
+   const LG=(c,x,y)=>{const hw2=c.w/2,hh2=c.h/2;let lg=null,lb=1e9;for(let k=0;k<=20;k++){const q=k/20,px=c.tx+(c.hx-c.tx)*q,py=c.ty+(c.hy-c.ty)*q,qx=Math.max(x-hw2,Math.min(x+hw2,px)),qy=Math.max(y-hh2,Math.min(y+hh2,py)),dq=Math.hypot(qx-px,qy-py);if(dq<lb-.01){lb=dq;lg=[px,py,qx,qy]}}return lg};
+   const RC=(c,x,y)=>({x0:x-c.w/2-4,x1:x+c.w/2+4,y0:y-c.h/2-4,y1:y+c.h/2+4});
+   const viol=(i,r,lg)=>{let v=0;for(let j=0;j<n;j++){const sg=AS[j];if(j===i){if(segR(sg,{x0:r.x0+4,x1:r.x1-4,y0:r.y0+4,y1:r.y1-4}))v++}else if(segR(sg,{x0:r.x0-3,x1:r.x1+3,y0:r.y0-3,y1:r.y1+3}))v++}
+     for(const k in PR){if(+k===i)continue;if(ovl(r,PR[k]))v++;if(segR(lg,PR[k]))v++;if(segR(PG[k],r))v++;if(segX(lg,PG[k]))v++}return v};
+   const place=i=>{const c=C[i],o=LO[c.r.id]||[-c.ux,-c.uy],a0=Math.atan2(o[1],o[0]);let best=null;
+     for(let g=4;g<=640;g+=8)for(let da=0;da<=180;da+=10)for(const sg of da&&da<180?[1,-1]:[1]){const pen=g+da*1.3;if(best&&pen>=best.cost)continue;
+       const an=a0+sg*da*D2R,ca=Math.cos(an),sa=Math.sin(an),e=(Math.abs(ca)*c.w+Math.abs(sa)*c.h)/2;const x=c.tx+ca*(g+e),y=c.ty+sa*(g+e),r=RC(c,x,y),lg=LG(c,x,y);
+       let cost=pen+viol(i,r,lg)*1e5;if(best&&cost>=best.cost)continue;for(let j=0;j<n;j++)if(j!==i&&segX(lg,AS[j]))cost+=40;for(const p of OBR)if(ovl(r,p))cost+=20;
+       if(!best||cost<best.cost)best={x,y,r,lg,cost}}
+     PR[i]=best.r;PG[i]=best.lg;PP[i]=[best.x,best.y]};
+   let gx=0,gy=0;C.forEach(c=>{gx+=c.tx/n;gy+=c.ty/n});
+   const order=C.map((c,i)=>i).sort((i,j)=>Math.atan2(C[i].ty-gy,C[i].tx-gx)-Math.atan2(C[j].ty-gy,C[j].tx-gx));
+   for(const i of order)place(i);
+   for(let rd=0;rd<5;rd++){let bad=0;for(const i of order)if(viol(i,PR[i],PG[i])){bad++;delete PR[i];delete PG[i];place(i)}if(!bad)break}
+   C.forEach((c,i)=>{c.bx=PP[i][0];c.by=PP[i][1];c.lg=PG[i]})}
   C.forEach((c,i)=>{els[i].style.left=c.bx+'px';els[i].style.top=c.by+'px';const s=sel===c.r.id;
     if(Math.hypot(c.lg[2]-c.lg[0],c.lg[3]-c.lg[1])>4)l+=`<line x1="${c.lg[0]}" y1="${c.lg[1]}" x2="${c.lg[2]}" y2="${c.lg[3]}" stroke="var(--m-line)" stroke-width="1" opacity=".8"/>`;
     const px=-c.uy,py=c.ux,hb=11,hw=8.5;const bx=c.hx-c.ux*hb,by=c.hy-c.uy*hb;
