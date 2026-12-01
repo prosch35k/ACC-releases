@@ -32,7 +32,7 @@ aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto
 #map:focus-visible{box-shadow:inset 0 0 0 3px var(--hi)}
 #map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 @media(max-width:860px){body{height:auto}main{grid-template-columns:minmax(0,1fr)}#map{height:68vh;min-height:420px;order:-1}aside{border-right:0;border-top:1px solid var(--line);overflow:visible}}
-.land{fill:none;stroke:var(--m-coast);stroke-width:1.1}.own{fill:var(--m-own);stroke:var(--m-own);stroke-width:.6}
+.land{fill:none;stroke:var(--m-coast);stroke-width:1}.own{fill:var(--m-own);stroke:var(--m-own);stroke-width:.6}
 .firl{fill:none;stroke:var(--m-line);stroke-width:1}
 .aor{fill:none;stroke:var(--m-line);stroke-width:1}
 .hif{fill:none;stroke:none}.hil{fill:none;stroke:var(--m-line);stroke-width:6.4;stroke-linejoin:round}
@@ -166,13 +166,19 @@ const path=(pts,close)=>'M'+pts.map(p=>P(p).map(v=>v.toFixed(3)).join(',')).join
 const map=document.getElementById('map'),svg=document.getElementById('svg'),W0=document.getElementById('world'),LD=document.getElementById('leaders'),OV=document.getElementById('ov');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+const _G=new Map(),_gk=(x,y)=>Math.floor(x/0.05)+','+Math.floor(y/0.05);
+const _sd=(px,py,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let u=L?((px-a[0])*dx+(py-a[1])*dy)/L:0;u=Math.max(0,Math.min(1,u));return Math.hypot(px-a[0]-u*dx,(py-a[1]-u*dy))};
+const _near=(x,y)=>{const i=Math.floor(x/0.05),j=Math.floor(y/0.05);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=_G.get((i+a)+','+(j+b));if(l)for(const s of l)if(_sd(x,y,s[0],s[1])<0.012)return true}return false};
+const _add=(a,b)=>{const ks=new Set([_gk(a[0],a[1]),_gk(b[0],b[1]),_gk((a[0]+b[0])/2,(a[1]+b[1])/2)]);for(const k of ks){if(!_G.has(k))_G.set(k,[]);_G.get(k).push([a,b])}};
+const uniq=(pl,close)=>{const pts=close?[...pl,pl[0]]:pl,out=[];let cur=null;const add=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(L/0.04));for(let s=0;s<k;s++){const p=[a[0]+(b[0]-a[0])*s/k,a[1]+(b[1]-a[1])*s/k],q=[a[0]+(b[0]-a[0])*(s+1)/k,a[1]+(b[1]-a[1])*(s+1)/k];if(_near((p[0]+q[0])/2,(p[1]+q[1])/2)){cur=null;continue}if(!cur){cur=[p];out.push(cur)}cur.push(q);add.push([p,q])}}for(const [a,b] of add)_add(a,b);return out};
+const LINE=(pl,close,cls)=>uniq(pl,close).map(l=>`<path class="${cls}" d="${path(l,0)}"/>`).join('');
 let w='';
 w+=`<path class="own" d="${path(FIR.ESMM,1)}"/>`+GEO.hi.map(h=>`<path class="own" d="${path(h[1],1)}"/>`).join('');
 w+=LAND.flatMap(landLines).map(r=>`<path class="land" d="${path(r,0)}"/>`).join('');
-for(const k in FIR)if(k!=='ESMM')w+=sharedLines(FIR[k]).map(l=>`<path class="firl" d="${path(l,0)}"/>`).join('');
-w+=`<path class="aor" d="${path(FIR.ESMM,1)}"/>`;
-w+=GEO.hiOutline.map(r=>`<path class="aor" d="${path(r,1)}"/>`).join('');
-w+=(GEO.tma||[]).map(r=>`<path class="firl" d="${path(r,1)}"/>`).join('');
+w+=LINE(FIR.ESMM,1,'aor');
+w+=GEO.hiOutline.map(r=>LINE(r,1,'aor')).join('');
+for(const k in FIR)if(k!=='ESMM')w+=sharedLines(FIR[k]).map(l=>LINE(l,0,'firl')).join('');
+w+=(GEO.tma||[]).map(r=>LINE(r,1,'firl')).join('');
 w+=RLINES.map(l=>`<path class="rl" d="${path(l[1])}"/>`).join('');
 w+=`<path class="rl" d="${path([[11.35,59.891],[12.75,59.891]])}"/>`;
 {const rc=[];for(let i=0;i<=72;i++){const a=i*5*D2R;rc.push([ROE[0]+5/60*Math.sin(a)/Math.cos(ROE[1]*D2R),ROE[1]+5/60*Math.cos(a)])}w+=`<path class="dme" d="${path(rc,1)}"/>`}
