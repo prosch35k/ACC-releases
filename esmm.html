@@ -251,7 +251,7 @@ document.getElementById('list').innerHTML=ORDER.map(u=>{const rs=R.filter(r=>r.u
 document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('.row');if(b){show(b.dataset.id,true);if(innerWidth<=860)map.scrollIntoView({block:'start'})}});
 OV.addEventListener('click',e=>{const b=e.target.closest('.co');if(b)show(b.dataset.id,false)});
 
-function zoomAt(f,px,py){const [W,H]=size();const nk=Math.max(25,Math.min(4000,k*f));const wx=(px-W/2)/k+cx,wy=(py-H/2)/k+cy;k=nk;cx=wx-(px-W/2)/k;cy=wy-(py-H/2)/k;draw()}
+function zoomAt(f,px,py){const [W,H]=size();const nk=Math.max(HK,Math.min(4000,k*f));const wx=(px-W/2)/k+cx,wy=(py-H/2)/k+cy;k=nk;cx=wx-(px-W/2)/k;cy=wy-(py-H/2)/k;draw()}
 map.addEventListener('wheel',e=>{e.preventDefault();const b=map.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX-b.left,e.clientY-b.top)},{passive:false});
 const ptr=new Map();let pinch=0;
 map.addEventListener('pointerdown',e=>{if(e.target.closest('.co,.ctl,.legend'))return;map.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);map.classList.add('drag')});
