@@ -26,7 +26,7 @@ header h1{font:500 18px/1.2 "Roboto",sans-serif;margin:0;letter-spacing:.01em}
 header p{margin:0;font-size:14px;color:#b9c7d6}
 main{flex:1;display:grid;grid-template-columns:360px minmax(0,1fr);min-height:0}
 aside{background:var(--ui);border-right:1px solid var(--uiline);scrollbar-width:thin;scrollbar-color:var(--uiline) transparent;overflow-y:auto;display:flex;flex-direction:column}
-#map{position:relative;overflow:hidden;background:var(--m-oth);touch-action:none;cursor:grab;outline:none}
+#map{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;background:var(--m-oth);touch-action:none;cursor:grab;outline:none}
 #map.drag{cursor:grabbing}
 #map:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
 ::selection{background:color-mix(in srgb,var(--hi) 40%,transparent);color:#fff}
