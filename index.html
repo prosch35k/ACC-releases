@@ -6,23 +6,25 @@
 <title>VATSCA release maps</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: operational tool shell; IDEA: one chart case with two sheets; PICTURE: the selected map fills the frame;
-   COLOUR and TYPE: VATSCA secondary #1a475f bar, primary #43c6e7 active tab, Roboto; LAYOUT: bar with tabs, map below */
-:root{color-scheme:light dark}
+/* VOICE: operational tool shell; IDEA: one chart case, three sheets; COLOUR and TYPE: VATSCA secondary #1a475f bar, primary #43c6e7 active tab, Roboto */
+:root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{display:flex;flex-direction:column;font:16px/1.4 "Roboto",system-ui,sans-serif;background:#1a475f}
-header{background:#1a475f;color:#fff;padding:8px max(2vw,14px);display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
-h1{font:500 18px/1.2 "Roboto",sans-serif;margin:0}
-nav{display:flex;gap:0}
-nav button{font:500 15px "Roboto",sans-serif;min-height:40px;padding:0 18px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#dfebeb;cursor:pointer;border-radius:0}
-nav button+button{border-left:0}
-nav button[aria-selected=true]{background:#43c6e7;border-color:#43c6e7;color:#011328}
-nav button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+body{display:flex;flex-direction:column;font:16px/1.4 "Roboto",system-ui,sans-serif;background:#2b3033}
+header{background:#1a475f;color:#fff;padding:0 20px;display:flex;align-items:stretch;gap:0 28px;flex-wrap:wrap;min-height:52px}
+h1{font:500 17px/1.2 "Roboto",sans-serif;margin:0;align-self:center;padding:14px 0;letter-spacing:.005em}
+nav{display:flex;align-items:stretch;gap:4px}
+nav button{position:relative;font:500 14px "Roboto",sans-serif;letter-spacing:.06em;padding:0 14px;min-height:44px;border:0;background:transparent;color:#b9cdd6;cursor:pointer;border-radius:0;transition:color .15s,background-color .15s}
+nav button::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:3px;background:#43c6e7;transform:scaleX(0);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+nav button:hover{color:#fff;background:rgba(255,255,255,.06)}
+nav button[aria-selected=true]{color:#fff}
+nav button[aria-selected=true]::after{transform:scaleX(1)}
+nav button:focus-visible{outline:2px solid #43c6e7;outline-offset:-2px}
 main{flex:1;position:relative}
-iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#2b3033}
 iframe.on{display:block}
-@media(max-width:860px){body{height:auto}main{height:auto}iframe{position:static;height:calc(100vh - 56px);min-height:600px}}
+@media(max-width:860px){body{height:auto}header{padding:0 14px}h1{width:100%;padding:12px 0 2px;font-size:16px}nav{margin-left:-14px}main{height:auto}iframe{position:static;height:calc(100vh - 96px);min-height:600px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>

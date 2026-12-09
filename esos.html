@@ -13,25 +13,25 @@
    PICTURE: the map itself – coastline, FIR lines, EKDK AoR, release lines
    COLOUR and TYPE: chart water blue, paper land, navy boundaries, teal upper airspace, magenta delegated areas, red release arrows; Roboto throughout
    LAYOUT: thin title bar, chart fills the screen, release list + detail in a side column (below the chart on narrow screens) */
-:root{color-scheme:light dark;
+:root{color-scheme:dark;
 --bg:light-dark(#ffffff,#011328);--panel:light-dark(#ffffff,#061c33);--ink:light-dark(#011328,#dfebeb);--mute:light-dark(#484b4c,#9fb4b8);
 --line:light-dark(#dfebeb,#163248);--water:light-dark(#dfebeb,#011328);--land:light-dark(#ffffff,#0b2740);--coast:light-dark(#b9c9cc,#1a475f);
 --fir:light-dark(#484b4c,#9fb4b8);--aor:light-dark(#1a475f,#dfebeb);--aorfill:transparent;
---mag:#b63f3f;--hi:#43c6e7;--hifill:transparent;--red:light-dark(#41826e,#5fb79c);--box:light-dark(#ffffff,#061c33);--chip:light-dark(#dfebeb,#10293f);--brand:#1a475f;--m-own:#343a3e;--m-oth:#43494c;--m-coast:#2c2d2d;--m-line:#868687;--m-txt:#9f9fa0;--m-arrow:#43c6e7}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+--mag:#b63f3f;--hi:#43c6e7;--hifill:transparent;--red:light-dark(#41826e,#5fb79c);--box:light-dark(#ffffff,#061c33);--chip:light-dark(#dfebeb,#10293f);--brand:#1a475f;--m-own:#343a3e;--m-oth:#43494c;--m-coast:#2c2d2d;--m-line:#868687;--m-txt:#9f9fa0;--m-arrow:#43c6e7;--ui:#2b3033;--ui2:#353a3e;--ui3:#41474b;--uiline:#4a5054;--uitxt:#e4e8ea;--uimute:#a3abb0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Roboto",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
-header{background:var(--brand);color:#fff;border-bottom:0;padding:10px max(2vw,14px);display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap}
+body{margin:0;background:var(--ui);color:var(--uitxt);font:16px/1.5 "Roboto",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{background:var(--brand);color:#fff;border-bottom:0;padding:12px 20px;display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap}
 header h1{font:500 18px/1.2 "Roboto",sans-serif;margin:0;letter-spacing:.01em}
 header p{margin:0;font-size:14px;color:#b9c7d6}
 main{flex:1;display:grid;grid-template-columns:360px minmax(0,1fr);min-height:0}
-aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;display:flex;flex-direction:column}
+aside{background:var(--ui);border-right:1px solid var(--uiline);scrollbar-width:thin;scrollbar-color:var(--uiline) transparent;overflow-y:auto;display:flex;flex-direction:column}
 #map{position:relative;overflow:hidden;background:var(--m-oth);touch-action:none;cursor:grab;outline:none}
 #map.drag{cursor:grabbing}
-#map:focus-visible{box-shadow:inset 0 0 0 3px var(--hi)}
-#map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-@media(max-width:860px){body{height:auto}main{grid-template-columns:minmax(0,1fr)}#map{height:68vh;min-height:420px;order:-1}aside{border-right:0;border-top:1px solid var(--line);overflow:visible}}
+#map:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
+::selection{background:color-mix(in srgb,var(--hi) 40%,transparent);color:#fff}
+#map #svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media(max-width:860px){body{height:auto}main{grid-template-columns:minmax(0,1fr)}#map{height:68vh;min-height:420px;order:-1}aside{border-right:0;border-top:1px solid var(--uiline);overflow:visible}}
 .land{fill:none;stroke:var(--m-coast);stroke-width:1}.own{fill:var(--m-own);stroke:var(--m-own);stroke-width:.6}
 .firl{fill:none;stroke:var(--m-line);stroke-width:1}
 .aor{fill:none;stroke:var(--m-line);stroke-width:1}
@@ -51,39 +51,51 @@ path,circle.dme,line.rl{vector-effect:non-scaling-stroke}
 .co{position:absolute;transform:translate(-50%,-50%);background:color-mix(in srgb,var(--m-own) 88%,transparent);border:0;border-radius:0;padding:3px 6px;font:400 11.5px/1.15 "Roboto",sans-serif;color:var(--ink);text-align:left;cursor:pointer;white-space:nowrap;color:var(--m-txt)}
 .co b{display:block;color:var(--m-txt);font-size:13.5px;font-weight:500;letter-spacing:.02em}
 .co.none b{color:var(--mute)}
-.co:hover{color:#c4c4c5}
-.co.sel{box-shadow:0 0 0 1.5px var(--m-arrow);z-index:3}
-.co:focus-visible{outline:3px solid var(--aor);outline-offset:2px}
-.ctl{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:6px;z-index:5}
-.ctl button{width:40px;height:40px;border-radius:0;border:0;background:var(--panel);color:var(--mute);font:400 20px/1 "Roboto",sans-serif;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.ctl button:focus-visible,.row:focus-visible{outline:3px solid var(--aor);outline-offset:2px}
-.legend{position:absolute;right:12px;bottom:12px;z-index:5;background:var(--panel);border:0;border-radius:0;font-size:13px;color:var(--mute);max-width:calc(100% - 80px);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.legend summary{cursor:pointer;padding:8px 14px;font-weight:400;min-height:40px;display:flex;align-items:center}
-.legend .lg{padding:0 12px 10px;display:grid;grid-template-columns:auto auto;gap:2px 16px}
+.co:hover,.co:hover b{color:var(--uitxt)}
+.co.sel{outline:1.5px solid var(--m-arrow);outline-offset:0;z-index:3}
+.co:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.ctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;z-index:5;background:var(--ui);border:1px solid var(--uiline);box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.ctl button{width:36px;height:36px;border:0;border-radius:0;background:transparent;color:var(--uimute);cursor:pointer;display:grid;place-items:center;transition:background-color .15s,color .15s}
+.ctl button+button{border-top:1px solid var(--uiline)}
+.ctl button:hover{background:var(--ui3);color:var(--uitxt)}
+.ctl button:active{background:var(--uiline)}
+.ctl svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:square}
+.ctl button:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
+.row:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
+.legend{position:absolute;right:12px;bottom:12px;z-index:5;background:var(--ui);border:1px solid var(--uiline);border-radius:0;font-size:13px;color:var(--uimute);max-width:calc(100% - 24px);box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.legend summary{cursor:pointer;padding:0 14px;min-height:36px;display:flex;align-items:center;gap:8px;list-style:none;color:var(--uitxt);font-weight:500;font-size:13px}
+.legend summary::-webkit-details-marker{display:none}
+.legend summary::after{content:'';width:6px;height:6px;border-right:1.5px solid var(--uimute);border-bottom:1.5px solid var(--uimute);transform:rotate(-135deg) translate(-1px,-1px);margin-left:auto}
+.legend[open] summary::after{transform:rotate(45deg) translate(-2px,-2px)}
+.legend summary:hover{background:var(--ui3)}
+.legend summary:focus-visible{outline:2px solid var(--hi);outline-offset:-2px}
+.legend .lg{padding:8px 14px 12px;display:grid;grid-template-columns:auto auto;gap:4px 18px;border-top:1px solid var(--uiline)}
 .legend code{font:700 14px "Roboto",sans-serif;color:var(--red)}
 .sw{display:inline-block;width:26px;height:0;border-top:2px dashed var(--red);vertical-align:middle;margin-right:6px}
 .sw.f{border-top:1.5px solid var(--m-line)}.sw.bx{border:0;height:12px;width:20px}.sw.h{border-top:3px solid var(--hi)}.sw.r{border-top:5px solid var(--m-arrow);position:relative}.sw.r::after{content:'';position:absolute;right:-2px;top:-6px;border-left:8px solid var(--m-arrow);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}.sw.a{border-top:3px solid var(--aor)}.sw.m{border:1.5px dashed var(--mag);height:12px;width:20px}
-.lg .full{grid-column:1/-1;margin-top:4px;color:var(--mute);font-size:13px}
-#detail{padding:16px 18px;border-bottom:1px solid var(--line)}
-#detail .unit{font-size:13px;color:var(--mute);margin:0}
-#detail h2{font:500 20px/1.2 "Roboto",sans-serif;margin:2px 0 4px}
-#detail .code{font:500 24px/1.2 "Roboto",sans-serif;color:var(--red);margin:0 0 10px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.chip{font-size:14px;padding:3px 10px;border-radius:0;background:var(--chip);color:var(--mute);white-space:nowrap}
-.chip.on{background:var(--red);color:#fff}
+.lg .full{grid-column:1/-1;margin-top:4px;color:var(--uimute);font-size:13px}
+#detail{padding:20px 20px 18px;border-bottom:1px solid var(--uiline)}
+#detail .unit{font-size:13px;color:var(--uimute);margin:0}
+#detail h2{font:500 20px/1.25 "Roboto",sans-serif;margin:4px 0 2px;color:var(--uitxt)}
+#detail .code{font:500 22px/1.25 "Roboto",sans-serif;color:var(--red);margin:0 0 14px;letter-spacing:.01em}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.chip{font-size:13px;line-height:1.5;padding:3px 9px;border-radius:0;background:transparent;border:1px solid var(--uiline);color:#7d858a;white-space:nowrap}
+.chip.on{background:color-mix(in srgb,var(--red) 18%,transparent);border-color:color-mix(in srgb,var(--red) 55%,transparent);color:var(--uitxt)}
+.chip.on code{color:var(--red)}
 .chip code{font:700 14px "Roboto",sans-serif;margin-right:5px}
-dl{margin:0;display:grid;gap:8px}
-dt{font-size:13px;color:var(--mute)}dd{margin:0}
-dd ul{margin:2px 0 0;padding-left:18px}
-.src{font-size:13px;color:var(--mute);margin-top:12px}
-.list{padding:10px 10px 18px}
-.list h3{font:500 12px "Roboto",sans-serif;color:var(--mute);margin:14px 8px 4px}
-.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.row:hover{background:var(--chip)}
-.row.sel{background:var(--chip);box-shadow:inset 3px 0 0 var(--hi)}
-.row span{font:400 15px "Roboto",sans-serif}
-.row b{font:500 15px "Roboto",sans-serif;color:var(--red);white-space:nowrap;margin-left:auto}
-.note{font-size:13px;color:var(--mute);padding:0 18px 18px;margin:0}
+dl{margin:0;display:grid;gap:14px}
+dt{font-size:12px;color:var(--uimute);margin-bottom:2px}dd{margin:0;font-size:15px;line-height:1.45;color:var(--uitxt)}
+dd ul{margin:0;padding-left:16px}dd li+li{margin-top:3px}dd li::marker{color:var(--uimute)}
+.src{font-size:12px;color:var(--uimute);margin-top:16px}
+.list{padding:6px 8px 16px}
+.list h3{font:500 12px "Roboto",sans-serif;color:var(--uimute);margin:18px 12px 4px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;width:100%;min-height:40px;padding:9px 12px;transition:background-color .15s;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.row:hover{background:var(--ui2)}
+.row.sel{background:var(--ui3)}
+.row.sel span{color:#fff}
+.row span{font:400 14.5px "Roboto",sans-serif;color:var(--uitxt)}
+.row b{font:500 14px "Roboto",sans-serif;color:var(--red);white-space:nowrap;margin-left:auto;font-variant-numeric:tabular-nums}
+.note{font-size:12px;line-height:1.55;color:var(--uimute);padding:14px 20px 20px;margin:0;border-top:1px solid var(--uiline)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 html.emb header{display:none}
 </style>
@@ -106,7 +118,7 @@ html.emb header{display:none}
       <g id="leaders"></g>
     </svg>
     <div id="ov"></div>
-    <div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view" style="font-size:15px">⤢</button></div>
+    <div class="ctl"><button id="zin" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button><button id="zout" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button id="zre" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button></div>
     <details class="legend" id="leg"><summary>Legend</summary>
       <div class="lg">
         <div><code>T</code> Released</div><div><code>F</code> Full</div>
