@@ -6,7 +6,7 @@ Interactive maps of the releases that VATSIM Scandinavia ACC sectors receive fro
 - **EKDK** – Copenhagen ACC
 - **ESOS** – Stockholm ACC
 
-Open `index.html` and switch between the maps with the tabs. Each map can also be opened on its own (`esmm.html`, `ekdk.html`, `esos.html`). Click an arrow or a list entry to see the release conditions and source paragraph.
+Open `index.html` and switch between the maps with the tabs. Each map can also be opened on its own (`esmm.html`, `ekdk.html`, `esos.html`). Click a label or a list entry to see the release conditions and source paragraph, and use the sector buttons to show only the releases to the sectors you are controlling.
 
 ## Release codes
 

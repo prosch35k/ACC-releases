@@ -6,52 +6,49 @@
 <title>VATSCA release maps</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: operational tool shell; IDEA: one chart case, three sheets; COLOUR and TYPE: VATSCA secondary #1a475f bar, primary #43c6e7 active tab, Roboto */
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{display:flex;flex-direction:column;font:16px/1.4 "Roboto",system-ui,sans-serif;background:#2b3033}
-header{background:#1a475f;color:#fff;padding:0 20px;display:flex;align-items:stretch;gap:0 28px;flex-wrap:wrap;min-height:52px}
-h1{font:500 17px/1.2 "Roboto",sans-serif;margin:0;align-self:center;padding:14px 0;letter-spacing:.005em}
-nav{display:flex;align-items:stretch;gap:4px}
-nav button{position:relative;font:500 14px "Roboto",sans-serif;letter-spacing:.06em;padding:0 14px;min-height:44px;border:0;background:transparent;color:#b9cdd6;cursor:pointer;border-radius:0;transition:color .15s,background-color .15s}
-nav button::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:3px;background:#43c6e7;transform:scaleX(0);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
-nav button:hover{color:#fff;background:rgba(255,255,255,.06)}
-nav button[aria-selected=true]{color:#fff}
-nav button[aria-selected=true]::after{transform:scaleX(1)}
-nav button:focus-visible{outline:2px solid #43c6e7;outline-offset:-2px}
-main{flex:1;position:relative}
-iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#2b3033}
-iframe.on{display:block}
-@media(max-width:860px){body{height:auto}header{padding:0 14px}h1{width:100%;padding:12px 0 2px;font-size:16px}nav{margin-left:-14px}main{height:auto}iframe{position:static;height:calc(100vh - 96px);min-height:600px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;font:15px/1.4 Roboto,system-ui,sans-serif;background:#2b3033}
+header{background:#1a475f;color:#fff;padding:0 16px 0 6px;display:flex;align-items:stretch;gap:16px;height:48px;flex:none}
+[role=tablist]{display:flex}
+[role=tab]{position:relative;font:500 15px Roboto,sans-serif;letter-spacing:.04em;padding:0 14px;border:0;background:none;color:#b9cdd6;cursor:pointer}
+[role=tab]:hover{color:#fff}
+[role=tab][aria-selected=true]{color:#fff;box-shadow:inset 0 -3px #43c6e7}
+[role=tab]:focus-visible{outline:2px solid #43c6e7;outline-offset:-4px}
+h1{font:400 14px/1.2 Roboto,sans-serif;margin:0 0 0 auto;align-self:center;color:#cfdde4}
+main{flex:1;position:relative;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}
+iframe.on{visibility:visible}
+@media(max-width:560px){header{gap:8px}[role=tab]{padding:0 11px}h1{font-size:12px;text-align:right}}
 </style>
 </head>
 <body>
 <header>
-  <h1 id="ttl">ESMM CTR – releases from adjacent units</h1>
-  <nav role="tablist" aria-label="Choose map">
-    <button role="tab" id="t-esmm" data-k="esmm" aria-selected="true">ESMM</button>
-    <button role="tab" id="t-ekdk" data-k="ekdk" aria-selected="false">EKDK</button>
-    <button role="tab" id="t-esos" data-k="esos" aria-selected="false">ESOS</button>
-  </nav>
+  <div role="tablist" aria-label="Choose area control centre">
+    <button role="tab" id="t-esmm" aria-controls="f-esmm">ESMM</button>
+    <button role="tab" id="t-ekdk" aria-controls="f-ekdk">EKDK</button>
+    <button role="tab" id="t-esos" aria-controls="f-esos">ESOS</button>
+  </div>
+  <h1>Releases from adjacent units</h1>
 </header>
 <main>
-  <iframe id="f-esmm" class="on" src="esmm.html" title="ESMM release map"></iframe>
-  <iframe id="f-ekdk" title="EKDK release map"></iframe>
-  <iframe id="f-esos" title="ESOS release map"></iframe>
+  <iframe id="f-esmm" role="tabpanel" title="ESMM release map"></iframe>
+  <iframe id="f-ekdk" role="tabpanel" title="EKDK release map"></iframe>
+  <iframe id="f-esos" role="tabpanel" title="ESOS release map"></iframe>
 </main>
 <script>
 {
-const T={esmm:'ESMM CTR – releases from adjacent units',ekdk:'EKDK CTR – releases from adjacent units',esos:'ESOS CTR – releases from adjacent units'};
-function go(k){if(!T[k])k='esmm';
-  for(const x of ['esmm','ekdk','esos']){const f=document.getElementById('f-'+x),b=document.getElementById('t-'+x);const on=x===k;
-    if(on&&!f.getAttribute('src'))f.setAttribute('src',x+'.html');f.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
-  document.getElementById('ttl').textContent=T[k];
-  if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}
-document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.k)});
-window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
-go(location.hash.slice(1)||'esmm');
+const K=['esmm','ekdk','esos'],$=id=>document.getElementById(id);
+const load=k=>{const f=$('f-'+k);if(!f.getAttribute('src'))f.src=k+'.html'};
+function go(k){if(!K.includes(k))k='esmm';load(k);
+  for(const x of K){const on=x===k,t=$('t-'+x);$('f-'+x).classList.toggle('on',on);t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1}
+  try{if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}catch(e){}}
+for(const k of K){$('t-'+k).onclick=()=>go(k);$('t-'+k).onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:2}[e.key];if(!d)return;const n=K[(K.indexOf(k)+d)%3];go(n);$('t-'+n).focus()}}
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+go(location.hash.slice(1));
+/* fetch the other maps once the first is up, so switching is instant */
+addEventListener('load',()=>setTimeout(()=>K.forEach(load),400));
 }
 </script>
 </body>
